@@ -11,7 +11,8 @@ Read `AGENTS.md` at the repository root for the full contract, folder structure,
 
 | Subcommand | Action |
 | --- | --- |
-| `/reelcraft setup` | Run `npm run doctor` + `npm run setup`. If RAM < 8 GB or local tools are missing, guide the user through `docs/CLOUD_SETUP.md` (free Groq Whisper API, Google Colab T4 GPU, or GitHub Codespaces). |
+| `/reelcraft setup` | Run `npm run doctor` + `npm run setup` (installs browser + managed `yt-dlp`). If RAM < 8 GB or local tools are missing, guide the user through `docs/CLOUD_SETUP.md` (free Groq Whisper API, Google Colab T4 GPU, or GitHub Codespaces). |
+| `/reelcraft update` | Run `npm run check-update`; if updates are available, notify the user and (after confirmation) run `npm run update` to pull the latest repo and sync dependencies (`npm`, HyperFrames browser, `yt-dlp`, `.venv-vision`). Re-read `AGENTS.md` if it changed. |
 | `/reelcraft style <url>` | Run `node scripts/fetch-reference.mjs <url> --out=work/ref`, visually inspect the contact sheet, and write a reusable `style-brief.md`. |
 | `/reelcraft process <slug>` | Inspect `input/<slug>/`, run the Proactive Intake Checklist (ask for mode, style reference, optional script/media/music), then execute Phases 1–5 from `AGENTS.md` with Checkpoints 1 & 2. |
 | `/reelcraft edit "<instruction>"` | Inspect the active project in `work/<slug>/hyperframes/`, apply the requested natural-language change (style, pacing, captions, camera, SFX), run `lint` + `check` + `snapshot`, and confirm visually. |

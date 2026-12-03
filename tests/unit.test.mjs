@@ -7,6 +7,8 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { cleanMatchingFiles, computeTileGrid, loadEnv, parseArgs } from "../scripts/lib/cli.mjs";
 import { detectForensicFlags, mergeWhisperTokens, normalizeLang } from "../scripts/transcribe.mjs";
+import { classifyChangedFiles, clearUpdateCache, readUpdateCache, writeUpdateCache } from "../scripts/lib/update.mjs";
+import { getManagedYtDlpPath, getVenvYtDlpPath, getYtDlpAssetName, resolveYtDlp } from "../scripts/lib/ytdlp.mjs";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 
@@ -110,4 +112,79 @@ test("repo integrity: package.json scripts, SFX manifest, YuNet model, Colab not
 
   const syn = spawnSync("python3", ["-m", "py_compile", path.join(ROOT, "scripts/analyze-cuts.py")], { encoding: "utf8" });
   assert.equal(syn.status, 0, syn.stderr);
+});
+
+test("ytdlp helpers: asset selection and resolution priority (.tools > .venv-vision > PATH)", () => {
+  assert.equal(getYtDlpAssetName("win32", "x64"), "yt-dlp.exe");
+  assert.equal(getYtDlpAssetName("darwin", "arm64"), "yt-dlp_macos");
+  assert.equal(getYtDlpAssetName("linux", "x64"), "yt-dlp_linux");
+  assert.equal(getYtDlpAssetName("linux", "arm64"), "yt-dlp_linux_aarch64");
+  assert.equal(getYtDlpAssetName("freebsd", "x64"), "yt-dlp");
+
+  const tmp = path.join(os.tmpdir(), `rc-ytdlp-${Date.now()}`);
+  const managed = getManagedYtDlpPath(tmp, "linux");
+  const venv = getVenvYtDlpPath(tmp, "linux");
+  const fakeProbe = (bin) => ({ ok: true, version: `mock-${path.basename(bin)}` });
+
+  try {
+    // 1. Only system PATH
+    const sysOnly = resolveYtDlp(tmp, { platform: "linux", checkPath: true, probe: fakeProbe });
+    assert.equal(sysOnly.ok, true);
+    assert.equal(sysOnly.source, "system");
+
+    // 2. .venv-vision takes precedence over PATH
+    mkdirSync(path.dirname(venv), { recursive: true });
+    writeFileSync(venv, "stub");
+    const venvRes = resolveYtDlp(tmp, { platform: "linux", checkPath: true, probe: fakeProbe });
+    assert.equal(venvRes.source, "venv");
+    assert.equal(venvRes.bin, venv);
+
+    // 3. Managed .tools/yt-dlp takes precedence over .venv-vision
+    mkdirSync(path.dirname(managed), { recursive: true });
+    writeFileSync(managed, "stub");
+    const managedRes = resolveYtDlp(tmp, { platform: "linux", checkPath: true, probe: fakeProbe });
+    assert.equal(managedRes.source, "managed");
+    assert.equal(managedRes.bin, managed);
+  } finally {
+    rmSync(tmp, { recursive: true, force: true });
+  }
+});
+
+test("update helpers: cache TTL/SHA invalidation and classifyChangedFiles", () => {
+  const tmp = path.join(os.tmpdir(), `rc-upd-${Date.now()}`);
+  mkdirSync(tmp, { recursive: true });
+  try {
+    const now = 1_000_000;
+    writeUpdateCache(tmp, { status: "up-to-date", localSha: "aaa", branch: "main", checkedAt: now });
+
+    // Valid cache hit
+    const hit = readUpdateCache(tmp, { ttlMs: 10_000, now: now + 5_000, localSha: "aaa", branch: "main" });
+    assert.equal(hit?.cached, true);
+    assert.equal(hit?.status, "up-to-date");
+
+    // Expired TTL
+    assert.equal(readUpdateCache(tmp, { ttlMs: 10_000, now: now + 15_000, localSha: "aaa", branch: "main" }), null);
+
+    // Invalidated when localSha changes
+    assert.equal(readUpdateCache(tmp, { ttlMs: 10_000, now: now + 1_000, localSha: "bbb", branch: "main" }), null);
+
+    clearUpdateCache(tmp);
+    assert.equal(readUpdateCache(tmp, { ttlMs: 10_000, now: now + 1_000, localSha: "aaa", branch: "main" }), null);
+  } finally {
+    rmSync(tmp, { recursive: true, force: true });
+  }
+
+  const c1 = classifyChangedFiles(["package.json", "AGENTS.md", "scripts/setup.mjs"]);
+  assert.equal(c1.needsNpmInstall, true);
+  assert.equal(c1.needsVisionUpdate, true);
+  assert.equal(c1.agentsDocsChanged, true);
+
+  const c2 = classifyChangedFiles([".agents/skills/reelcraft/SKILL.md"]);
+  assert.equal(c2.needsNpmInstall, false);
+  assert.equal(c2.agentsDocsChanged, true);
+
+  const c3 = classifyChangedFiles(["README.md"]);
+  assert.equal(c3.needsNpmInstall, false);
+  assert.equal(c3.needsVisionUpdate, false);
+  assert.equal(c3.agentsDocsChanged, false);
 });

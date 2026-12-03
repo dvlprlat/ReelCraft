@@ -1,9 +1,10 @@
 #!/usr/bin/env node
 /**
- * ReelCraft Setup — bootstraps .env, HyperFrames browser, and optional OpenCV vision venv.
+ * ReelCraft Setup — bootstraps .env, HyperFrames browser, managed yt-dlp, and optional OpenCV vision venv.
  * Usage:
- *   npm run setup                  (interactive defaults: .env + browser)
- *   npm run setup -- --full        (.env + browser + OpenCV YuNet venv)
+ *   npm run setup                  (defaults: .env + browser + yt-dlp)
+ *   npm run setup -- --full        (.env + browser + yt-dlp + OpenCV YuNet venv)
+ *   npm run setup -- --yt-dlp      (install/update repo-managed yt-dlp only)
  *   npm run setup -- --vision      (OpenCV YuNet venv only)
  *   npm run setup -- --cloud-only  (.env template only, skip heavy local installs)
  */
@@ -11,11 +12,16 @@ import { spawnSync } from "node:child_process";
 import { copyFileSync, existsSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+import { ensureYtDlp } from "./lib/ytdlp.mjs";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const args = new Set(process.argv.slice(2));
 const cloudOnly = args.has("--cloud-only");
+const ytDlpOnly = args.has("--yt-dlp") && !args.has("--full") && !args.has("--vision");
+const visionOnly = args.has("--vision") && !args.has("--full") && !args.has("--yt-dlp");
 const installVision = args.has("--full") || args.has("--vision");
+const installBrowser = !visionOnly && !ytDlpOnly;
+const installYtDlp = !visionOnly && !args.has("--skip-ytdlp");
 
 function run(cmd, argv) {
   console.log(`> ${cmd} ${argv.join(" ")}`);
@@ -33,9 +39,19 @@ if (cloudOnly) {
   process.exit(0);
 }
 
-if (!args.has("--vision")) {
+if (installBrowser) {
   console.log("Ensuring HyperFrames Chrome Headless Shell...");
   run("npx", ["hyperframes", "browser", "ensure"]);
+}
+
+if (installYtDlp) {
+  console.log("Ensuring repo-managed yt-dlp...");
+  const yt = await ensureYtDlp(ROOT, { update: args.has("--yt-dlp") });
+  if (yt.ok) {
+    console.log(`yt-dlp ready (${yt.source}, ${yt.version}): ${yt.bin}`);
+  } else {
+    console.warn(`⚠ Could not install yt-dlp automatically (${yt.error}). You can retry with \`npm run setup -- --yt-dlp\`.`);
+  }
 }
 
 if (installVision) {

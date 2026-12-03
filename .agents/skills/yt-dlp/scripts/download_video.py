@@ -12,6 +12,20 @@ import argparse
 from pathlib import Path
 from urllib.parse import urlparse
 
+
+def resolve_yt_dlp():
+    """Prefer repo-managed .tools/yt-dlp or .venv-vision/bin/yt-dlp over system PATH."""
+    repo_root = Path(__file__).resolve().parents[4]
+    exe = "yt-dlp.exe" if os.name == "nt" else "yt-dlp"
+    venv_dir = "Scripts" if os.name == "nt" else "bin"
+    for candidate in (
+        repo_root / ".tools" / exe,
+        repo_root / ".venv-vision" / venv_dir / exe,
+    ):
+        if candidate.is_file():
+            return str(candidate)
+    return "yt-dlp"
+
 VALID_DOMAINS = [
     'youtube.com', 'youtu.be', 'twitter.com', 'x.com', 'vimeo.com',
     'tiktok.com', 'instagram.com', 'facebook.com', 'fb.watch',
@@ -42,7 +56,7 @@ def extract_video_info(url):
     """Extract video information using yt-dlp."""
     try:
         cmd = [
-            'yt-dlp',
+            resolve_yt_dlp(),
             '--no-download',
             '--dump-json',
             '--flat-playlist',
@@ -70,7 +84,7 @@ def download_video(url, output_dir=None, format=None, quality=None):
         output_dir = os.getcwd()
 
     # Build yt-dlp command
-    cmd = ['yt-dlp', url]
+    cmd = [resolve_yt_dlp(), url]
 
     # Set output template
     cmd.extend(['-o', f'{output_dir}/%(title)s.%(ext)s'])

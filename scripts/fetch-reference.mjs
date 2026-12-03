@@ -9,13 +9,25 @@
 import { spawnSync } from "node:child_process";
 import { mkdirSync, readdirSync } from "node:fs";
 import path from "node:path";
+import { fileURLToPath } from "node:url";
 import { cleanMatchingFiles, computeTileGrid, parseArgs } from "./lib/cli.mjs";
+import { ensureYtDlp, resolveYtDlp } from "./lib/ytdlp.mjs";
 
-const { positional, opt } = parseArgs(process.argv.slice(2));
+const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
+const { positional, opts, opt } = parseArgs(process.argv.slice(2), { booleans: ["auto-install"] });
 const url = positional[0];
 
 if (!url) {
-  console.error("Usage: node scripts/fetch-reference.mjs <reference-url> --out=<dir>");
+  console.error("Usage: node scripts/fetch-reference.mjs <reference-url> --out=<dir> [--auto-install]");
+  process.exit(1);
+}
+
+let yt = resolveYtDlp(ROOT);
+if (!yt.ok && opts["auto-install"]) {
+  yt = await ensureYtDlp(ROOT);
+}
+if (!yt.ok) {
+  console.error("yt-dlp not found. Run `npm run setup -- --yt-dlp` (or pass `--auto-install`).");
   process.exit(1);
 }
 
@@ -33,8 +45,8 @@ function run(cmd, args) {
 }
 
 const refMp4 = path.join(outDir, "reference.mp4");
-console.log(`Downloading reference video from ${url}...`);
-run("yt-dlp", ["-S", "ext:mp4:m4a", "--merge-output-format", "mp4", "-o", refMp4, "--force-overwrites", url]);
+console.log(`Downloading reference video from ${url} (via ${yt.source} yt-dlp ${yt.version})...`);
+run(yt.bin, ["-S", "ext:mp4:m4a", "--merge-output-format", "mp4", "-o", refMp4, "--force-overwrites", url]);
 
 console.log("Extracting 1fps frames & building contact sheet...");
 cleanMatchingFiles(framesDir, /^f_\d+\.jpg$/);

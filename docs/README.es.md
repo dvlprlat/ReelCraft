@@ -42,7 +42,9 @@ Ejemplos reales:
 - *"Haz los subtítulos un poco más grandes, cambia el color de acento a verde menta y quita la pausa del segundo 18."*
 - *"Revisa el audio por si quedó alguna palabra repetida y vuelve a renderizar."*
 
-*(También puedes usar atajos tipo skill: `/reelcraft setup`, `/reelcraft process <proyecto>`, `/reelcraft edit "..."`, `/reelcraft review <proyecto>`, `/reelcraft style <url>` y `/reelcraft render <proyecto>`).*
+*(También puedes usar atajos tipo skill: `/reelcraft setup`, `/reelcraft update`, `/reelcraft process <proyecto>`, `/reelcraft edit "..."`, `/reelcraft review <proyecto>`, `/reelcraft style <url>` y `/reelcraft render <proyecto>`).*
+
+> **Mantén ReelCraft al día:** `npm run doctor` y `npm run check-update` avisan automáticamente cuando hay una nueva versión. Corre `npm run update` (o pídele a tu agente *"actualiza ReelCraft"*) para descargar lo último del repositorio y sincronizar sus dependencias (`npm`, HyperFrames, `yt-dlp` y `.venv-vision`).
 
 ---
 

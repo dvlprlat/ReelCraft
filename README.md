@@ -76,8 +76,9 @@ Run `npm run doctor` at any time — it checks your hardware and automatically t
 
 ```bash
 npm install
-npm run doctor                                                      # Check hardware & tools
-npm run setup                                                       # Install browser (+ --full for OpenCV)
+npm run doctor                                                      # Check hardware, tools & updates
+npm run setup                                                       # Install browser + managed yt-dlp (+ --full for OpenCV)
+npm run update                                                      # Pull latest ReelCraft & sync dependencies
 node scripts/fetch-reference.mjs "<url>" --out=work/demo/ref        # Analyze a style reference
 node scripts/transcribe.mjs input/demo/raw.mp4 --out=work/demo/raw  # Transcribe (Groq or local Whisper)
 node scripts/cut-video.mjs input/demo/raw.mp4 --segments=work/demo/segments.json --out=work/demo

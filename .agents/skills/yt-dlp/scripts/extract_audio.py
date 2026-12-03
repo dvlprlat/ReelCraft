@@ -9,13 +9,27 @@ import subprocess
 import argparse
 from pathlib import Path
 
+
+def resolve_yt_dlp():
+    """Prefer repo-managed .tools/yt-dlp or .venv-vision/bin/yt-dlp over system PATH."""
+    repo_root = Path(__file__).resolve().parents[4]
+    exe = "yt-dlp.exe" if os.name == "nt" else "yt-dlp"
+    venv_dir = "Scripts" if os.name == "nt" else "bin"
+    for candidate in (
+        repo_root / ".tools" / exe,
+        repo_root / ".venv-vision" / venv_dir / exe,
+    ):
+        if candidate.is_file():
+            return str(candidate)
+    return "yt-dlp"
+
 def extract_audio(url, output_dir=None, format='mp3', quality='192'):
     """Extract audio from video."""
     if output_dir is None:
         output_dir = os.getcwd()
 
     # Build yt-dlp command
-    cmd = ['yt-dlp', url]
+    cmd = [resolve_yt_dlp(), url]
 
     # Set output template for audio
     cmd.extend(['-o', f'{output_dir}/%(title)s.{format}'])

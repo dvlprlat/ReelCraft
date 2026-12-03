@@ -18,7 +18,8 @@ Most creators will talk to you in plain language — never force them to memoriz
 
 | User says something like… | Equivalent `/reelcraft` action | What you do |
 | --- | --- | --- |
-| *"Set up ReelCraft / check my computer"* | `/reelcraft setup` | Run `npm run doctor`, recommend Local vs Free Cloud, run `npm run setup`. |
+| *"Set up ReelCraft / check my computer"* | `/reelcraft setup` | Run `npm run doctor`, recommend Local vs Free Cloud, run `npm run setup` (installs browser + managed `yt-dlp`). |
+| *"Update ReelCraft / get the latest version"* | `/reelcraft update` | Run `npm run update` (pulls latest repo + syncs npm, HyperFrames browser, `yt-dlp`, and `.venv-vision`), then re-read `AGENTS.md` if it changed. |
 | *"Edit / process my video in `input/<slug>`"* | `/reelcraft process <slug>` | Run the Proactive Intake Checklist, then execute Phases 1–5 with checkpoints. |
 | *"Copy / match the style of this TikTok/Reel"* | `/reelcraft style <url>` | Run `scripts/fetch-reference.mjs`, inspect the contact sheet, save `work/<slug>/style-brief.md`. |
 | *"Make captions bigger / change colors / fix that cut"* | `/reelcraft edit "<request>"` | Inspect `work/<slug>/`, apply targeted edits, run `lint` + `check` + `snapshot`. |
@@ -48,8 +49,10 @@ Track progress in `work/<slug>/status.md` after every phase so any agent can res
 
 ## 3. One-Pass Production Pipeline
 
-### Phase 0 — Environment Check
-Run `npm run doctor`.
+### Phase 0 — Environment & Update Check
+Run `npm run doctor` (which also performs a fast, cached `check-update` against `origin`).
+- **Update Notification Rule:** If `npm run doctor` or `npm run check-update` reports `update-available`, **notify the user** that a newer version of ReelCraft is available and **ask for confirmation** before running `npm run update`. If the user approves, run `npm run update` (which pulls `origin` safely with `--ff-only` and syncs npm packages, HyperFrames browser, repo-managed `yt-dlp`, and `.venv-vision`). **If `AGENTS.md` or `.agents/skills/` changed in the update, immediately re-read `AGENTS.md` before continuing.**
+- If `yt-dlp` is missing, run `npm run setup -- --yt-dlp` (installed automatically in `.tools/yt-dlp` by `npm run setup`).
 - If the machine has `< 8 GB RAM` or lacks local `whisper.cpp`, immediately offer **Free Cloud Transcription** (`--provider=groq` with a free `GROQ_API_KEY`) or the **Google Colab Free T4 GPU Notebook** (`cloud/reelcraft_colab.ipynb`). See `docs/CLOUD_SETUP.md`.
 
 ### Phase 1 — Reference Style Analysis (When URL Provided)

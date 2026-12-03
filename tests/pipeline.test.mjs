@@ -221,6 +221,84 @@ test("analyze-cuts.py: handles missing video cleanly and outputs face_audit.json
   assert.equal(audit.splices[0].time, 1.0);
 });
 
+test("check-update.mjs & update.mjs: detects remote commits, guards dirty tree, fast-forwards cleanly, and flags AGENTS.md changes", () => {
+  const bareDir = path.join(TMP, "remote.git");
+  const seedDir = path.join(TMP, "seed");
+  const cloneDir = path.join(TMP, "clone");
+
+  const gitRun = (cwd, args) => {
+    const r = spawnSync("git", args, {
+      cwd,
+      encoding: "utf8",
+      env: {
+        ...process.env,
+        GIT_AUTHOR_NAME: "Test",
+        GIT_AUTHOR_EMAIL: "test@example.com",
+        GIT_COMMITTER_NAME: "Test",
+        GIT_COMMITTER_EMAIL: "test@example.com",
+      },
+    });
+    assert.equal(r.status, 0, `git ${args.join(" ")} failed: ${r.stderr}`);
+    return r;
+  };
+
+  mkdirSync(bareDir, { recursive: true });
+  gitRun(bareDir, ["init", "--bare", "-b", "main"]);
+
+  mkdirSync(seedDir, { recursive: true });
+  gitRun(seedDir, ["init", "-b", "main"]);
+  writeFileSync(path.join(seedDir, ".gitignore"), ".cache/\n.tools/\n");
+  writeFileSync(path.join(seedDir, "AGENTS.md"), "# v1\n");
+  writeFileSync(path.join(seedDir, "package.json"), JSON.stringify({ name: "tmp", dependencies: { hyperframes: "^0.9.53" } }));
+  gitRun(seedDir, ["add", "."]);
+  gitRun(seedDir, ["commit", "-m", "initial"]);
+  gitRun(seedDir, ["remote", "add", "origin", bareDir]);
+  gitRun(seedDir, ["push", "-u", "origin", "main"]);
+
+  gitRun(TMP, ["clone", bareDir, cloneDir]);
+
+  // 1. Up-to-date check
+  const c1 = runNode("scripts/check-update.mjs", ["--force", "--json"], { REELCRAFT_ROOT: cloneDir });
+  assert.equal(c1.status, 0, c1.stderr);
+  assert.equal(JSON.parse(c1.stdout).status, "up-to-date");
+
+  // 2. Push new commit modifying AGENTS.md to remote
+  writeFileSync(path.join(seedDir, "AGENTS.md"), "# v2\n");
+  gitRun(seedDir, ["add", "AGENTS.md"]);
+  gitRun(seedDir, ["commit", "-m", "update agents doc"]);
+  gitRun(seedDir, ["push", "origin", "main"]);
+
+  // 3. check-update and update --check detect update-available
+  const c2 = runNode("scripts/check-update.mjs", ["--force", "--json"], { REELCRAFT_ROOT: cloneDir });
+  assert.equal(c2.status, 0, c2.stderr);
+  assert.equal(JSON.parse(c2.stdout).status, "update-available");
+
+  const uCheck = runNode("scripts/update.mjs", ["--check", "--json"], { REELCRAFT_ROOT: cloneDir });
+  assert.equal(uCheck.status, 0, uCheck.stderr);
+  assert.equal(JSON.parse(uCheck.stdout).status, "update-available");
+
+  // 4. Dirty working tree aborts safely
+  writeFileSync(path.join(cloneDir, "AGENTS.md"), "# local uncommitted edit\n");
+  const uDirty = runNode("scripts/update.mjs", ["--skip-ytdlp", "--json"], { REELCRAFT_ROOT: cloneDir });
+  assert.equal(uDirty.status, 1);
+  assert.match(uDirty.stdout, /uncommitted changes/i);
+
+  // 5. Clean working tree fast-forwards and flags agentsDocsChanged
+  gitRun(cloneDir, ["checkout", "--", "AGENTS.md"]);
+  const uOk = runNode("scripts/update.mjs", ["--skip-ytdlp", "--json"], { REELCRAFT_ROOT: cloneDir });
+  assert.equal(uOk.status, 0, uOk.stderr);
+  const summary = JSON.parse(uOk.stdout);
+  assert.equal(summary.ok, true);
+  assert.equal(summary.updatedRepo, true);
+  assert.equal(summary.agentsDocsChanged, true);
+  assert.equal(readFileSync(path.join(cloneDir, "AGENTS.md"), "utf8"), "# v2\n");
+
+  // 6. Now up to date again
+  const c3 = runNode("scripts/check-update.mjs", ["--force", "--json"], { REELCRAFT_ROOT: cloneDir });
+  assert.equal(c3.status, 0, c3.stderr);
+  assert.equal(JSON.parse(c3.stdout).status, "up-to-date");
+});
+
 test.after(() => {
   rmSync(TMP, { recursive: true, force: true });
 });

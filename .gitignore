@@ -11,6 +11,8 @@ input/*
 *.DS_Store
 *:Zone.Identifier
 .hyperframes/
+.tools/
+.cache/
 __pycache__/
 *.pyc
 

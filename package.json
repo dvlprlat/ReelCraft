@@ -11,6 +11,8 @@
     "test": "node --test tests/*.test.mjs",
     "doctor": "node scripts/doctor.mjs",
     "setup": "node scripts/setup.mjs",
+    "check-update": "node scripts/check-update.mjs",
+    "update": "node scripts/update.mjs",
     "fetch-reference": "node scripts/fetch-reference.mjs",
     "transcribe": "node scripts/transcribe.mjs",
     "clean-audio": "node scripts/clean-audio.mjs",
