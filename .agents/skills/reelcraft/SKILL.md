@@ -12,7 +12,7 @@ Read `AGENTS.md` at the repository root for the full contract, folder structure,
 | Subcommand | Action |
 | --- | --- |
 | `/reelcraft setup` | Run `npm run doctor` + `npm run setup` (installs browser + managed `yt-dlp`), then immediately start the **Guided Creator Onboarding** from `AGENTS.md` if `brand/profile.json` or `input/` is missing. |
-| `/reelcraft onboard` | Walk the creator step-by-step (2–3 friendly questions at a time) to configure their reusable `brand/` kit (style preset, HEX/Pantone colors, fonts, PDF manual, logos/vectors, social links, glossary, pacing, avoid list) via `npm run init-brand` and generate their 1-page quick guide (`npm run generate-guide`). |
+| `/reelcraft onboard` | Walk the creator step-by-step (2–3 friendly questions at a time; prefer native interactive question UI like `ask_question` / `AskUserQuestion` for multiple-choice steps) to configure their reusable `brand/` kit (style preset, HEX/Pantone colors, fonts, PDF manual, logos/vectors, social links, glossary, pacing, avoid list) via `npm run init-brand` and generate their 1-page quick guide (`npm run generate-guide`). |
 | `/reelcraft new <slug>` | Scaffold `input/<slug>/` via `npm run init-project -- <slug>` and guide the user to add their script, raw video/voiceover, media, and style references. |
 | `/reelcraft update` | Run `npm run check-update`; if updates are available, notify the user and (after confirmation) run `npm run update` to pull the latest repo and sync dependencies (`npm`, HyperFrames browser, `yt-dlp`, `.venv-vision`). Re-read `AGENTS.md` if it changed. |
 | `/reelcraft style <url>` | Run `node scripts/fetch-reference.mjs <url> --out=work/ref`, visually inspect the contact sheet, and write a reusable `style-brief.md`. |

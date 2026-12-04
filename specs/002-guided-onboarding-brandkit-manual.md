@@ -30,6 +30,11 @@ Non-technical creators who clone or open ReelCraft in Claude Cowork, Antigravity
 - **When** `npm run setup` or `npm run doctor` finishes
 - **Then** the output includes a clear `[AGENT NEXT STEP]` block instructing the AI agent not to stop and to launch the Guided Creator Onboarding immediately.
 
+### AC-1b: Interactive Question UI Preference
+- **Given** an AI agent running in a client that exposes a native multiple-choice question tool (e.g. `ask_question` in Antigravity, `AskUserQuestion` in Claude Code / Claude Cowork)
+- **When** the agent asks structured selection questions during onboarding (style preset, Talking-Head vs Faceless mode, pacing, caption style, filler-word removal, target platforms)
+- **Then** it uses the native interactive question UI instead of plain text, reserving open chat prompts for free-form inputs (brand name, handle, social/reference links, scripts, and file uploads) and falling back to short numbered choices only when no question UI tool exists.
+
 ### AC-2: Reusable Brand Kit Scaffolder (`npm run init-brand`)
 - **Given** a creator's brand preferences (name, handle, preset, HEX/Pantone colors, fonts, tone, social links, reference URLs, glossary, pacing, caption style, avoid list, CTA, platforms)
 - **When** `npm run init-brand` runs (with CLI flags or defaults)
