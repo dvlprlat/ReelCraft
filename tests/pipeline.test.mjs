@@ -96,7 +96,11 @@ test("transcribe.mjs: rejects invalid provider, missing local binary, and suppor
   assert.equal(rBad.status, 1);
   assert.match(rBad.stderr, /Invalid --provider/i);
 
-  const rLocal = runNode("scripts/transcribe.mjs", [wavSpeech, "--out", path.join(TMP, "tr-local"), "--provider=local"]);
+  const rLocal = runNode(
+    "scripts/transcribe.mjs",
+    [wavSpeech, "--out", path.join(TMP, "tr-local"), "--provider=local"],
+    { REELCRAFT_ROOT: TMP }
+  );
   assert.equal(rLocal.status, 1);
   assert.match(rLocal.stderr, /whisper\.cpp binary not found|Missing Whisper model/i);
   assert.ok(!existsSync(path.join(FIX, "transcribe_16k.wav")), "Should not pollute input dir when --out <dir> is passed");
@@ -297,6 +301,45 @@ test("check-update.mjs & update.mjs: detects remote commits, guards dirty tree, 
   const c3 = runNode("scripts/check-update.mjs", ["--force", "--json"], { REELCRAFT_ROOT: cloneDir });
   assert.equal(c3.status, 0, c3.stderr);
   assert.equal(JSON.parse(c3.stdout).status, "up-to-date");
+});
+
+test("onboarding CLIs & doctor handoff: init-brand, init-project, generate-guide, and [AGENT NEXT STEP] cue", () => {
+  const ws = path.join(TMP, "creator-ws");
+  mkdirSync(ws, { recursive: true });
+
+  // 1. Fresh workspace -> doctor prints [AGENT NEXT STEP — GUIDED ONBOARDING]
+  const dBefore = runNode("scripts/doctor.mjs", [], { REELCRAFT_ROOT: ws });
+  assert.equal(dBefore.status, 0, dBefore.stderr);
+  assert.match(dBefore.stdout, /\[AGENT NEXT STEP — GUIDED ONBOARDING\]/);
+
+  // 2. init-brand + init-project + generate-guide
+  const rBrand = runNode("scripts/init-brand.mjs", [
+    "--name=Cafe Nube",
+    "--handle=@cafenube",
+    "--preset=dark-tech",
+    "--pantone=1655 C",
+    "--glossary=Cafe Nube,Espresso Tonic",
+    "--lang=es",
+    `--root=${ws}`,
+    "--json",
+  ]);
+  assert.equal(rBrand.status, 0, rBrand.stderr);
+  assert.equal(JSON.parse(rBrand.stdout).created, true);
+
+  const rProj = runNode("scripts/init-project.mjs", ["reel-cafe", "--mode=talking-head", "--lang=es", `--root=${ws}`, "--json"]);
+  assert.equal(rProj.status, 0, rProj.stderr);
+  assert.equal(JSON.parse(rProj.stdout).slug, "reel-cafe");
+
+  const rGuide = runNode("scripts/generate-guide.mjs", ["--lang=es", `--root=${ws}`, "--json"]);
+  assert.equal(rGuide.status, 0, rGuide.stderr);
+  assert.equal(JSON.parse(rGuide.stdout).filename, "GUIA_RAPIDA.md");
+  assert.ok(existsSync(path.join(ws, "GUIA_RAPIDA.md")));
+
+  // 3. Configured workspace -> doctor no longer emits onboarding handoff warning
+  const dAfter = runNode("scripts/doctor.mjs", [], { REELCRAFT_ROOT: ws });
+  assert.equal(dAfter.status, 0, dAfter.stderr);
+  assert.doesNotMatch(dAfter.stdout, /\[AGENT NEXT STEP — GUIDED ONBOARDING\]/);
+  assert.match(dAfter.stdout, /Creator Brand Kit \(brand\/\)\s+configured \(1 project\(s\) in input\/\)/);
 });
 
 test.after(() => {

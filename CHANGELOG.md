@@ -3,6 +3,22 @@
 All notable changes to **ReelCraft** are documented in this file.
 Browse the interactive, searchable version at [reelcraft.dev/changelog](https://reelcraft.dev/changelog) (also available as JSON at [`/changelog.json`](https://reelcraft.dev/changelog.json) and Markdown at [`/changelog.md`](https://reelcraft.dev/changelog.md)).
 
+## [v1.2.0] — 2026-12-03 — SDD Structure, Media Refactor & Guided Creator Onboarding
+
+### Added
+- **Spec-Driven Development (`specs/`)**: added `specs/README.md`, `specs/TEMPLATE.md`, retroactive baseline specs (`000-core-pipeline.md`, `001-ytdlp-and-updater.md`), and `002-guided-onboarding-brandkit-manual.md`.
+- **Mandatory Guided Creator Onboarding (`AGENTS.md`, `SKILL.md`)**: AI agents now walk non-technical creators step-by-step (2–3 friendly questions per turn, zero jargon) instead of stopping after `npm run setup`.
+- **Reusable Brand Kit (`npm run init-brand`, `templates/style-presets.json`)**: 5 built-in style presets (`editorial-clean`, `dark-tech`, `bold-creator`, `luxury-minimal`, `custom-brand`) plus `brand/profile.json` and folders for PDF brand manuals, logos/vectors, custom fonts, recurring music, and reusable B-roll, capturing HEX/Pantone colors, social links, reference links, pacing, caption preferences, "Never do" guardrails, CTA, and brand glossary.
+- **Automatic Brand Glossary in Transcription**: `scripts/transcribe.mjs` automatically seeds Whisper/Groq's `--prompt` from `brand/profile.json` (`glossary`) when no explicit prompt is passed.
+- **Project Scaffolder & 1-Page Quick Guide (`npm run init-project`, `npm run generate-guide`)**: creates friendly `input/<slug>/` starter files and generates a personalized 1-page `GUIA_RAPIDA.md` (ES) or `QUICK_GUIDE.md` (EN).
+- **`[AGENT NEXT STEP]` Handoff Cues**: `npm run setup` and `npm run doctor` explicitly instruct AI agents to launch onboarding whenever `brand/profile.json` or `input/` projects are missing.
+
+### Changed
+- Extracted shared FFmpeg/FFprobe helpers into `scripts/lib/media.mjs` (`VOICE_CLEAN_FILTER`, `runOrExit`, `probeDuration`, `probeMedia`, `exportEarCheckChunks`, `buildContactSheet`), removing duplication across `clean-audio.mjs`, `cut-video.mjs`, `fetch-reference.mjs`, and `verify-render.mjs`.
+- Sped up `scripts/doctor.mjs` (direct `node_modules/.bin/hyperframes` check) and isolated `scripts/transcribe.mjs` tests with `REELCRAFT_ROOT` (full suite passes 17/17 in ~17 s).
+
+---
+
 ## [2026-12-03] — Managed `yt-dlp` & Agent Update System (`8c5d1e2`)
 
 ### Added

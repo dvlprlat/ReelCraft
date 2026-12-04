@@ -6,10 +6,10 @@
  * Usage:
  *   node scripts/clean-audio.mjs <input-audio> --out=<dir> [--max-silence=0.45] [--kept-pause=0.16]
  */
-import { spawnSync } from "node:child_process";
 import { existsSync, mkdirSync } from "node:fs";
 import path from "node:path";
-import { cleanMatchingFiles, parseArgs } from "./lib/cli.mjs";
+import { parseArgs } from "./lib/cli.mjs";
+import { exportEarCheckChunks, probeDuration, runOrExit, VOICE_CLEAN_FILTER } from "./lib/media.mjs";
 
 const { positional, opt } = parseArgs(process.argv.slice(2));
 const input = positional[0];
@@ -38,29 +38,20 @@ if (!Number.isFinite(keptPause) || keptPause < 0) {
 
 mkdirSync(outDir, { recursive: true });
 
-function run(cmd, args) {
-  const r = spawnSync(cmd, args, { encoding: "utf8" });
-  if (r.status !== 0) {
-    console.error(r.stderr);
-    process.exit(r.status || 1);
-  }
-  return r;
-}
-
 const normWav = path.join(outDir, "voice.norm.wav");
 const cleanWav = path.join(outDir, "voice.clean.wav");
 
 // 1. Clean & normalize voice to -14 LUFS
-run("ffmpeg", [
+runOrExit("ffmpeg", [
   "-nostdin", "-y", "-i", input, "-vn",
-  "-af", "highpass=f=80,acompressor=threshold=-18dB:ratio=2.5:attack=15:release=150,loudnorm=I=-14:TP=-1.5:LRA=11",
+  "-af", VOICE_CLEAN_FILTER,
   "-ar", "48000", "-ac", "1", "-c:a", "pcm_s16le",
   normWav,
 ]);
 
 // 2. Detect true silences at -42 dB and trim long pauses safely
-const dur = parseFloat(run("ffprobe", ["-v", "quiet", "-show_entries", "format=duration", "-of", "csv=p=0", normWav]).stdout.trim());
-const silLog = run("ffmpeg", ["-nostdin", "-i", normWav, "-af", `silencedetect=noise=-42dB:d=${maxSilence}`, "-f", "null", "-"]).stderr;
+const dur = probeDuration(normWav);
+const silLog = runOrExit("ffmpeg", ["-nostdin", "-i", normWav, "-af", `silencedetect=noise=-42dB:d=${maxSilence}`, "-f", "null", "-"]).stderr;
 const starts = [...silLog.matchAll(/silence_start: (-?[\d.]+)/g)].map((m) => Math.max(0, Number(m[1])));
 const ends = [...silLog.matchAll(/silence_end: ([\d.]+)/g)].map((m) => Number(m[1]));
 
@@ -95,17 +86,12 @@ kept.forEach(([s, e], i) => {
 });
 parts.push(`${ins.join("")}concat=n=${kept.length}:v=0:a=1[aout]`);
 
-run("ffmpeg", ["-nostdin", "-y", "-i", normWav, "-filter_complex", parts.join(";"), "-map", "[aout]", "-ar", "48000", "-ac", "1", "-c:a", "pcm_s16le", cleanWav]);
+runOrExit("ffmpeg", ["-nostdin", "-y", "-i", normWav, "-filter_complex", parts.join(";"), "-map", "[aout]", "-ar", "48000", "-ac", "1", "-c:a", "pcm_s16le", cleanWav]);
 
-const cleanDur = parseFloat(run("ffprobe", ["-v", "quiet", "-show_entries", "format=duration", "-of", "csv=p=0", cleanWav]).stdout.trim());
+const cleanDur = probeDuration(cleanWav);
 
-// 3. Export <= 40s MP3 chunks for mandatory direct ear-listening gate (clear stale chunks first)
-cleanMatchingFiles(outDir, /^ear_check_part\d+\.mp3$/);
-const chunkCount = Math.ceil(cleanDur / 40);
-for (let i = 0; i < chunkCount; i++) {
-  const from = i * 40;
-  run("ffmpeg", ["-nostdin", "-y", "-ss", String(from), "-t", "40", "-i", cleanWav, "-c:a", "libmp3lame", "-b:a", "128k", path.join(outDir, `ear_check_part${i + 1}.mp3`)]);
-}
+// 3. Export <= 40s MP3 chunks for mandatory direct ear-listening gate
+const chunkCount = exportEarCheckChunks(cleanWav, outDir, cleanDur);
 
 console.log(`Clean voice ready: ${cleanWav} (${cleanDur.toFixed(2)}s, ${kept.length} segments).`);
 console.log(`Exported ${chunkCount} ear-check MP3 chunk(s) in ${outDir} — LISTEN directly before composing!`);

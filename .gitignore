@@ -8,6 +8,9 @@ out/*
 !out/.gitkeep
 input/*
 !input/.gitkeep
+brand/
+GUIA_RAPIDA.md
+QUICK_GUIDE.md
 *.DS_Store
 *:Zone.Identifier
 .hyperframes/

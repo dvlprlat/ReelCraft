@@ -9,14 +9,17 @@ import os from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { loadEnv } from "./lib/cli.mjs";
+import { detectOnboardingState } from "./lib/onboarding.mjs";
 import { checkForUpdates } from "./lib/update.mjs";
 import { resolveYtDlp } from "./lib/ytdlp.mjs";
 
-const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
+const ROOT = process.env.REELCRAFT_ROOT
+  ? path.resolve(process.env.REELCRAFT_ROOT)
+  : path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 loadEnv(ROOT);
 
 function cmdOk(cmd, args = ["--version"]) {
-  const r = spawnSync(cmd, args, { encoding: "utf8" });
+  const r = spawnSync(cmd, args, { encoding: "utf8", timeout: 5000 });
   return { ok: r.status === 0, out: (r.stdout || r.stderr || "").trim().split("\n")[0] };
 }
 
@@ -27,8 +30,12 @@ const nodeMajor = parseInt(process.versions.node.split(".")[0], 10);
 const ffmpeg = cmdOk("ffmpeg", ["-version"]);
 const ffprobe = cmdOk("ffprobe", ["-version"]);
 const ytdlp = resolveYtDlp(ROOT);
-const hf = cmdOk("npx", ["--no-install", "hyperframes", "--version"]);
+const localHfBin = path.join(ROOT, "node_modules", ".bin", process.platform === "win32" ? "hyperframes.cmd" : "hyperframes");
+const hf = existsSync(localHfBin)
+  ? cmdOk(localHfBin, ["--version"])
+  : { ok: false, out: "run npm install" };
 const updateInfo = checkForUpdates(ROOT);
+const onboarding = detectOnboardingState(ROOT);
 
 const venvPy = path.join(ROOT, ".venv-vision/bin/python");
 const cv2Check = existsSync(venvPy)
@@ -67,6 +74,13 @@ const checks = [
   { name: "OpenCV + YuNet (face tracking)", ok: cv2Check.ok && yunetExists, detail: cv2Check.ok ? `${cv2Check.out} + yunet.onnx` : cv2Check.out },
   { name: "Local whisper.cpp", ok: whisperBin, detail: whisperBin ? "installed" : "not installed (or use Groq free tier)" },
   { name: "Groq Free Cloud API (GROQ_API_KEY)", ok: hasGroqKey, detail: hasGroqKey ? "configured" : "not set in .env" },
+  {
+    name: "Creator Brand Kit (brand/)",
+    ok: onboarding.hasBrandProfile,
+    detail: onboarding.hasBrandProfile
+      ? `configured (${onboarding.projectSlugs.length} project(s) in input/)`
+      : "not configured yet (run guided onboarding / `npm run init-brand`)",
+  },
 ];
 
 console.log("\n=== ReelCraft Environment Doctor ===\n");
@@ -89,5 +103,15 @@ if (!ffmpeg.ok || nodeMajor < 22) {
   if (!ytdlp.ok) console.log("  ℹ Install repo-managed yt-dlp for style references: npm run setup -- --yt-dlp");
   if (!cv2Check.ok) console.log("  ℹ Optional for talking-head eye-line tracking: npm run setup -- --vision");
   if (!hasBrowserEnv) console.log("  ℹ Ensure HyperFrames browser: npx hyperframes browser ensure");
+}
+if (onboarding.needsOnboarding) {
+  console.log("\n[AGENT NEXT STEP — GUIDED ONBOARDING]");
+  console.log("  Do NOT stop with 'everything is ready'. Guide the creator step-by-step per AGENTS.md:");
+  if (!onboarding.hasBrandProfile) {
+    console.log("  → Configure reusable Brand Kit (preset, HEX/Pantone, fonts, PDF manual, logos, socials): `npm run init-brand` + `npm run generate-guide`");
+  }
+  if (!onboarding.hasProjects) {
+    console.log("  → Create their first video project folder (`npm run init-project -- <slug>`) and collect script + raw video/audio.");
+  }
 }
 console.log("");

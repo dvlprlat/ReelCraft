@@ -9,6 +9,15 @@ import { cleanMatchingFiles, computeTileGrid, loadEnv, parseArgs } from "../scri
 import { detectForensicFlags, mergeWhisperTokens, normalizeLang } from "../scripts/transcribe.mjs";
 import { classifyChangedFiles, clearUpdateCache, readUpdateCache, writeUpdateCache } from "../scripts/lib/update.mjs";
 import { getManagedYtDlpPath, getVenvYtDlpPath, getYtDlpAssetName, resolveYtDlp } from "../scripts/lib/ytdlp.mjs";
+import {
+  detectOnboardingState,
+  initBrandWorkspace,
+  initProjectWorkspace,
+  loadStylePresets,
+  readBrandGlossaryPrompt,
+  sanitizeSlug,
+  writeQuickGuide,
+} from "../scripts/lib/onboarding.mjs";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 
@@ -187,4 +196,75 @@ test("update helpers: cache TTL/SHA invalidation and classifyChangedFiles", () =
   assert.equal(c3.needsNpmInstall, false);
   assert.equal(c3.needsVisionUpdate, false);
   assert.equal(c3.agentsDocsChanged, false);
+});
+
+test("onboarding helpers: presets, Brand Kit, glossary prompt, project scaffold, and 1-page quick guide", () => {
+  const presets = loadStylePresets(ROOT);
+  for (const id of ["editorial-clean", "dark-tech", "bold-creator", "luxury-minimal", "custom-brand"]) {
+    assert.ok(presets[id], `Missing style preset: ${id}`);
+  }
+  assert.equal(sanitizeSlug("  Mi Primer Reel! "), "mi-primer-reel");
+
+  const tmp = path.join(os.tmpdir(), `rc-onboard-${Date.now()}`);
+  mkdirSync(tmp, { recursive: true });
+  try {
+    // Initially needs onboarding
+    const before = detectOnboardingState(tmp);
+    assert.equal(before.needsOnboarding, true);
+    assert.equal(before.hasBrandProfile, false);
+    assert.equal(before.hasProjects, false);
+
+    // Init Brand Kit
+    const b1 = initBrandWorkspace(
+      tmp,
+      {
+        name: "Estudio Sol",
+        handle: "@estudiosol",
+        preset: "luxury-minimal",
+        lang: "es",
+        pantone: "485 C, Cool Gray 11",
+        glossary: "Estudio Sol, ReelCraft, HyperFrames",
+        avoid: "emojis, glitch",
+      },
+      ROOT
+    );
+    assert.equal(b1.created, true);
+    assert.equal(b1.profile.brandName, "Estudio Sol");
+    assert.deepEqual(b1.profile.palette.pantone, ["485 C", "Cool Gray 11"]);
+    assert.equal(readBrandGlossaryPrompt(tmp), "Estudio Sol, ReelCraft, HyperFrames");
+    for (const sub of ["manual", "logos", "fonts", "music", "media"]) {
+      assert.ok(existsSync(path.join(tmp, "brand", sub)), `Missing brand/${sub}`);
+    }
+
+    // Second call without --force does not overwrite
+    const b2 = initBrandWorkspace(tmp, { name: "Overwrite Attempt" }, ROOT);
+    assert.equal(b2.skipped, true);
+    assert.equal(b2.profile.brandName, "Estudio Sol");
+
+    // Project scaffold
+    const proj = initProjectWorkspace(tmp, "Lanzamiento 01", { mode: "faceless", lang: "es" });
+    assert.equal(proj.slug, "lanzamiento-01");
+    assert.ok(existsSync(path.join(tmp, "input/lanzamiento-01/README.txt")));
+    assert.ok(existsSync(path.join(tmp, "input/lanzamiento-01/script.md")));
+    assert.ok(existsSync(path.join(tmp, "input/lanzamiento-01/references.txt")));
+    assert.ok(existsSync(path.join(tmp, "input/lanzamiento-01/media/.gitkeep")));
+
+    const after = detectOnboardingState(tmp);
+    assert.equal(after.needsOnboarding, false);
+    assert.deepEqual(after.projectSlugs, ["lanzamiento-01"]);
+
+    // 1-page Quick Guides (ES & EN)
+    const gEs = writeQuickGuide(tmp, { lang: "es" });
+    assert.equal(gEs.filename, "GUIA_RAPIDA.md");
+    const esText = readFileSync(gEs.outPath, "utf8");
+    assert.match(esText, /Estudio Sol/);
+    assert.match(esText, /485 C/);
+    assert.match(esText, /HyperFrames/);
+
+    const gEn = writeQuickGuide(tmp, { lang: "en" });
+    assert.equal(gEn.filename, "QUICK_GUIDE.md");
+    assert.match(readFileSync(gEn.outPath, "utf8"), /ReelCraft Quick Guide — Estudio Sol/);
+  } finally {
+    rmSync(tmp, { recursive: true, force: true });
+  }
 });

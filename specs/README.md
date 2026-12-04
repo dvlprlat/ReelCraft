@@ -1,0 +1,18 @@
+# ReelCraft Specifications (SDD — Spec-Driven Development)
+
+ReelCraft follows **Spec-Driven Development (SDD)**: every architectural change or new feature starts as a numbered specification in `specs/` before writing implementation code.
+
+## Workflow
+1. **Spec (`specs/NNN-<slug>.md`):** Define the problem, user stories, acceptance criteria (*Given / When / Then*), file/CLI contracts, edge cases, and verification plan using [`TEMPLATE.md`](TEMPLATE.md).
+2. **Review:** Align on open questions and design trade-offs before modifying source files.
+3. **Implement:** Build strictly against the spec's contracts, keeping shared logic modular under `scripts/lib/`.
+4. **Verify:** Add automated tests (`tests/unit.test.mjs` / `tests/pipeline.test.mjs`) covering every acceptance criterion and run `npm test`.
+5. **Document:** Update `AGENTS.md`, `CHANGELOG.md`, and user-facing docs when contracts change.
+
+## Specification Index
+
+| ID | Spec | Status | Summary |
+| --- | --- | --- | --- |
+| `000` | [000-core-pipeline.md](000-core-pipeline.md) | Implemented (Retroactive) | Unified Talking-Head & Faceless vertical video pipeline, 5-phase contract, quality gates, and `scripts/lib/media.mjs`. |
+| `001` | [001-ytdlp-and-updater.md](001-ytdlp-and-updater.md) | Implemented (Retroactive) | Repo-managed `yt-dlp` binary (`.tools/yt-dlp`) and offline-safe repo/dependency update checker & updater for AI agents. |
+| `002` | [002-guided-onboarding-brandkit-manual.md](002-guided-onboarding-brandkit-manual.md) | Implemented | Step-by-step guided onboarding for non-technical creators, reusable `brand/` kit (presets, fonts, HEX/Pantone, PDF manuals, vectors, social links, glossary, do's & don'ts), project scaffolder, and personalized 1-page quick guide. |

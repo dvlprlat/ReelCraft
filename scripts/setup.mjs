@@ -12,6 +12,7 @@ import { spawnSync } from "node:child_process";
 import { copyFileSync, existsSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+import { detectOnboardingState } from "./lib/onboarding.mjs";
 import { ensureYtDlp } from "./lib/ytdlp.mjs";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
@@ -65,3 +66,13 @@ if (installVision) {
 }
 
 console.log("\nSetup finished! Run `npm run doctor` to verify your environment.");
+
+const onboarding = detectOnboardingState(ROOT);
+if (onboarding.needsOnboarding) {
+  console.log("\n[AGENT NEXT STEP — DO NOT STOP HERE]");
+  console.log("  The creator has not configured their Brand Kit or first video yet.");
+  console.log("  Immediately start the Guided Creator Onboarding from AGENTS.md in plain language:");
+  console.log("  1. Ask 2–3 friendly questions at a time (style preset, brand manual/PDF, HEX/Pantone colors, fonts, logos/vectors, social & reference links).");
+  console.log("  2. Save their reusable Brand Kit (`npm run init-brand`) and generate their 1-page quick guide (`npm run generate-guide`).");
+  console.log("  3. Create their first video folder (`npm run init-project -- <slug>`) and help them add their script & raw video/audio.\n");
+}

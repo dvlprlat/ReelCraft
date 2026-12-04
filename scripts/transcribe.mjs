@@ -13,8 +13,11 @@ import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { loadEnv, parseArgs } from "./lib/cli.mjs";
+import { readBrandGlossaryPrompt } from "./lib/onboarding.mjs";
 
-const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
+const ROOT = process.env.REELCRAFT_ROOT
+  ? path.resolve(process.env.REELCRAFT_ROOT)
+  : path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const VALID_PROVIDERS = new Set(["auto", "groq", "local"]);
 
 /**
@@ -103,7 +106,7 @@ async function main() {
 
   const outDir = opt("out", path.dirname(input));
   const lang = normalizeLang(opt("lang", ""));
-  const prompt = opt("prompt", "");
+  const prompt = opt("prompt", "") || readBrandGlossaryPrompt(ROOT);
 
   const localWhisper = [
     path.join(ROOT, "whisper.cpp/main"),

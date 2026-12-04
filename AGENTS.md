@@ -18,7 +18,9 @@ Most creators will talk to you in plain language — never force them to memoriz
 
 | User says something like… | Equivalent `/reelcraft` action | What you do |
 | --- | --- | --- |
-| *"Set up ReelCraft / check my computer"* | `/reelcraft setup` | Run `npm run doctor`, recommend Local vs Free Cloud, run `npm run setup` (installs browser + managed `yt-dlp`). |
+| *"Set up ReelCraft / check my computer / I just cloned this"* | `/reelcraft setup` | Run `npm run doctor` + `npm run setup`, then **immediately launch the Guided Creator Onboarding (Section 2)** — NEVER stop at *"setup complete!"*. |
+| *"Configure my brand / set up my style / onboard me"* | `/reelcraft onboard` | Run the step-by-step **Guided Creator Onboarding (Section 2)**, save `brand/profile.json` (`npm run init-brand`), and generate the 1-page quick guide (`npm run generate-guide`). |
+| *"Start a new video / create project `<slug>`"* | `/reelcraft new <slug>` | Run `npm run init-project -- <slug>`, help the user drop/paste their script, raw video/voiceover, media, and style references. |
 | *"Update ReelCraft / get the latest version"* | `/reelcraft update` | Run `npm run update` (pulls latest repo + syncs npm, HyperFrames browser, `yt-dlp`, and `.venv-vision`), then re-read `AGENTS.md` if it changed. |
 | *"Edit / process my video in `input/<slug>`"* | `/reelcraft process <slug>` | Run the Proactive Intake Checklist, then execute Phases 1–5 with checkpoints. |
 | *"Copy / match the style of this TikTok/Reel"* | `/reelcraft style <url>` | Run `scripts/fetch-reference.mjs`, inspect the contact sheet, save `work/<slug>/style-brief.md`. |
@@ -28,20 +30,37 @@ Most creators will talk to you in plain language — never force them to memoriz
 
 ---
 
-## 2. Proactive Intake Checklist (Ask Before Starting)
+## 2. Mandatory Guided Creator Onboarding (NEVER Stop After Install!)
 
-Whenever a user wants to create a video, inspect `input/<slug>/` first. If any required or high-impact item is missing, ask concisely in the user's language before starting:
+Most ReelCraft users are **non-technical creators**. Whenever a user clones/opens ReelCraft, says hello, or runs `setup` / `doctor` and **`brand/profile.json` or `input/<slug>/` is missing**, you **MUST NOT** end your turn with *"Everything is installed!"*.
 
-1. **Source media (Required):**
-   - Talking-Head: `input/<slug>/raw.mp4` or `raw.mov`
-   - Faceless: `input/<slug>/voice.wav` / `voice.mp3` / `voice.m4a`
-2. **Style reference (Highly Recommended):** Ask for **1–2 reference URLs** (TikTok, Instagram Reels, YouTube Shorts) or a short description of the vibe/colors/pacing they want. Never force a generic template when the user has a reference!
-3. **Optional assets the user can drop in `input/<slug>/`:**
-   - `script.md` or `notes.md`: written script (improves Whisper `--prompt` accuracy and makes retake removal instant — remember: **spoken audio always overrides the draft** if the creator improvised!).
-   - `media/`: extra images, product screenshots, logos, or B-roll clips to weave in.
-   - `music.mp3` / `music.wav`: optional background music track (ducked to `-22` to `-26 dB` under voice).
-   - `brand.json`: optional brand palette, handle, or font preferences.
-4. **Target platform & duration:** TikTok / Instagram Reels / YouTube Shorts (default: universal multi-platform safe zone, 1080×1920, 30 fps).
+Immediately take them **step by step by the hand** in their language, with **zero technical jargon** (do not mention FFmpeg, JSON, Whisper, or CLI flags unless asked) and **only 2–3 friendly questions per turn** (always letting them answer *"elige tú por mí / skip"*):
+
+### Stage A — Reusable Brand Kit (`brand/`, configured once for all future videos)
+1. **Block 1 — Style & Identity:**
+   - Brand / creator name and `@handle`.
+   - Choose a starting **style preset** from `templates/style-presets.json` (`editorial-clean`, `dark-tech`, `bold-creator`, `luxury-minimal`, or `custom-brand` if they already have a brand manual).
+2. **Block 2 — Brand Assets (ask for everything they have):**
+   - **Colors:** HEX codes, **Pantone** codes (translate Pantone/descriptions into HEX automatically), or brand color preferences.
+   - **Typography:** custom fonts (`.ttf`, `.otf`, `.woff2` → save in `brand/fonts/`).
+   - **Brand Manual & Vectors:** PDF brand manual, slides, or images (`brand/manual/`), logos & vectors (`.svg`, transparent `.png`, `.ai`, `.eps` → `brand/logos/`).
+3. **Block 3 — Social Profiles & Style References:**
+   - Their own **social media links** (TikTok, Instagram, YouTube, website) so you can inspect their current tone/aesthetic.
+   - **1–2 reference URLs** (TikTok, Reels, Shorts) whose visual style/pacing they love.
+4. **Block 4 — Quick Fine-Tuning *(optional — skip if they prefer defaults)*:**
+   - **Brand glossary:** brand names, product terms, or mixed-language words that captions often misspell (saved to `glossary` in `brand/profile.json` and auto-fed to Whisper/Groq!).
+   - **Pacing & captions:** fast/dynamic vs calm/editorial; word-pop vs clean phrases; remove filler words (*"eh", "este", "o sea"*) or keep natural.
+   - **Do's & Don'ts ("Never do"):** anything they dislike (emojis, ALL CAPS, glitch effects, heavy zoom, specific colors).
+   - **Music, B-roll & CTA:** music vibe or recurring tracks (`brand/music/`), reusable photos/B-roll (`brand/media/`), default closing CTA/outro, and primary platforms.
+5. **Save & Deliver Their 1-Page Manual:**
+   - Run `npm run init-brand -- ...` to create `brand/profile.json` and `brand/{manual,logos,fonts,music,media}/`, organizing any files they shared.
+   - Run `npm run generate-guide` to create a **short, 1-page personalized quick guide** (`GUIA_RAPIDA.md` in Spanish or `QUICK_GUIDE.md` in English) at the repo root and tell them where to find it.
+
+### Stage B — First Video Project Intake (`input/<slug>/`)
+Whenever starting a video, run `npm run init-project -- <slug> --mode=<talking-head|faceless> --lang=<es|en>` and help the creator populate:
+1. **Source media (Required):** `raw.mp4` / `raw.mov` (Talking-Head) or `voice.wav` / `voice.mp3` / `voice.m4a` (Faceless). Tell them the exact folder path or offer to copy the file from their Downloads/Desktop if they give you the filename.
+2. **Written script (`script.md`):** invite them to paste their script or bullet points in chat — save `input/<slug>/script.md` for them (remember: **spoken audio always overrides the draft** if they improvised!).
+3. **Optional project assets:** `media/` (extra photos, screenshots, B-roll), `music.mp3`, `references.txt`, or per-video `brand.json` overrides (otherwise `brand/profile.json` is inherited automatically).
 
 Track progress in `work/<slug>/status.md` after every phase so any agent can resume cleanly.
 
@@ -108,5 +127,6 @@ Follow `.agents/skills/hyperframes/SKILL.md` strictly:
 
 ## Constraints
 - Never invent spoken claims or change words beyond user-approved corrections; captions must match the spoken audio verbatim.
-- Never commit `work/`, `out/`, `input/` user media, `.env`, or `.venv-vision/`.
+- Never commit `work/`, `out/`, `input/` user media, `brand/` private assets, `GUIA_RAPIDA.md`, `QUICK_GUIDE.md`, `.env`, or `.venv-vision/`.
 - Always communicate in the user's language; keep code and filenames in English.
+- **Spec-Driven Development (SDD):** When developing new features or architectural changes for ReelCraft itself, write or update a numbered specification in `specs/` (see `specs/README.md`) before modifying source code, and verify with `npm test`.

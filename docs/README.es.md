@@ -42,7 +42,9 @@ Ejemplos reales:
 - *"Haz los subtítulos un poco más grandes, cambia el color de acento a verde menta y quita la pausa del segundo 18."*
 - *"Revisa el audio por si quedó alguna palabra repetida y vuelve a renderizar."*
 
-*(También puedes usar atajos tipo skill: `/reelcraft setup`, `/reelcraft update`, `/reelcraft process <proyecto>`, `/reelcraft edit "..."`, `/reelcraft review <proyecto>`, `/reelcraft style <url>` y `/reelcraft render <proyecto>`).*
+*(También puedes usar atajos tipo skill: `/reelcraft setup`, `/reelcraft onboard`, `/reelcraft new <proyecto>`, `/reelcraft update`, `/reelcraft process <proyecto>`, `/reelcraft edit "..."`, `/reelcraft review <proyecto>`, `/reelcraft style <url>` y `/reelcraft render <proyecto>`).*
+
+> **Onboarding paso a paso:** Al instalar ReelCraft por primera vez, tu agente te guiará de la mano para configurar tu **Brand Kit reutilizable** en `brand/` (preset de estilo, colores HEX/Pantone, tipografías, manual en PDF, logos/vectores, redes sociales y glosario) y generará una hoja corta personalizada (`GUIA_RAPIDA.md`) para tus siguientes videos.
 
 > **Mantén ReelCraft al día:** `npm run doctor` y `npm run check-update` avisan automáticamente cuando hay una nueva versión. Corre `npm run update` (o pídele a tu agente *"actualiza ReelCraft"*) para descargar lo último del repositorio y sincronizar sus dependencias (`npm`, HyperFrames, `yt-dlp` y `.venv-vision`).
 

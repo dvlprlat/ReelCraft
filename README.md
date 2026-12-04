@@ -76,8 +76,11 @@ Run `npm run doctor` at any time — it checks your hardware and automatically t
 
 ```bash
 npm install
-npm run doctor                                                      # Check hardware, tools & updates
+npm run doctor                                                      # Check hardware, tools, updates & onboarding
 npm run setup                                                       # Install browser + managed yt-dlp (+ --full for OpenCV)
+npm run init-brand -- --name="My Brand" --preset=editorial-clean    # Create reusable brand/ kit (colors, fonts, PDF manual, logos)
+npm run generate-guide                                              # Generate 1-page QUICK_GUIDE.md / GUIA_RAPIDA.md
+npm run init-project -- demo --mode=talking-head                    # Scaffold input/demo/ with friendly starter files
 npm run update                                                      # Pull latest ReelCraft & sync dependencies
 node scripts/fetch-reference.mjs "<url>" --out=work/demo/ref        # Analyze a style reference
 node scripts/transcribe.mjs input/demo/raw.mp4 --out=work/demo/raw  # Transcribe (Groq or local Whisper)

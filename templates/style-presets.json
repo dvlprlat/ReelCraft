@@ -1,0 +1,132 @@
+{
+  "editorial-clean": {
+    "id": "editorial-clean",
+    "label": {
+      "en": "Editorial Clean",
+      "es": "Editorial Limpio"
+    },
+    "description": {
+      "en": "Warm, high-contrast editorial look with clean sans + italic serif accents.",
+      "es": "Estética editorial cálida de alto contraste con tipografía limpia y acentos serif itálicos."
+    },
+    "palette": {
+      "background": "#0f1014",
+      "surface": "#181a20",
+      "text": "#f5f4f0",
+      "accent": "#ff6b35",
+      "secondaryAccent": "#f4d35e",
+      "pantone": []
+    },
+    "typography": {
+      "heading": "Manrope",
+      "accent": "Playfair Display Italic",
+      "captions": "Manrope"
+    },
+    "pacing": "balanced",
+    "captionStyle": "phrase-highlight"
+  },
+  "dark-tech": {
+    "id": "dark-tech",
+    "label": {
+      "en": "Dark Tech",
+      "es": "Tech Oscuro"
+    },
+    "description": {
+      "en": "Sleek dark surfaces, crisp technical typography, and bold electric accents.",
+      "es": "Superficies oscuras modernas, tipografía técnica nítida y acentos eléctricos."
+    },
+    "palette": {
+      "background": "#0b0c0e",
+      "surface": "#16191f",
+      "text": "#f3f2ee",
+      "accent": "#ff4d2e",
+      "secondaryAccent": "#2ee59d",
+      "pantone": []
+    },
+    "typography": {
+      "heading": "Anybody",
+      "accent": "Manrope",
+      "captions": "Manrope"
+    },
+    "pacing": "dynamic",
+    "captionStyle": "word-pop"
+  },
+  "bold-creator": {
+    "id": "bold-creator",
+    "label": {
+      "en": "Bold Creator",
+      "es": "Creador Dinámico"
+    },
+    "description": {
+      "en": "High-energy short-form pacing, punchy bold captions, and vibrant accents.",
+      "es": "Ritmo ágil estilo TikTok/Reels, subtítulos grandes con énfasis y colores vibrantes."
+    },
+    "palette": {
+      "background": "#101014",
+      "surface": "#1c1c24",
+      "text": "#ffffff",
+      "accent": "#ffd60a",
+      "secondaryAccent": "#00d4ff",
+      "pantone": []
+    },
+    "typography": {
+      "heading": "Montserrat Black",
+      "accent": "Montserrat Black",
+      "captions": "Montserrat Black"
+    },
+    "pacing": "fast",
+    "captionStyle": "word-pop"
+  },
+  "luxury-minimal": {
+    "id": "luxury-minimal",
+    "label": {
+      "en": "Luxury Minimal",
+      "es": "Minimalista Elegante"
+    },
+    "description": {
+      "en": "Calm, spacious composition with ivory/charcoal tones and refined serif highlights.",
+      "es": "Composición sobria con mucho aire visual, tonos marfil/carbón y acentos serif."
+    },
+    "palette": {
+      "background": "#121110",
+      "surface": "#1d1b18",
+      "text": "#f6f1e7",
+      "accent": "#d4af37",
+      "secondaryAccent": "#c9b79c",
+      "pantone": []
+    },
+    "typography": {
+      "heading": "Playfair Display Italic",
+      "accent": "Playfair Display Italic",
+      "captions": "Manrope"
+    },
+    "pacing": "calm",
+    "captionStyle": "clean-minimal"
+  },
+  "custom-brand": {
+    "id": "custom-brand",
+    "label": {
+      "en": "Custom Brand Manual",
+      "es": "Manual de Marca Propio"
+    },
+    "description": {
+      "en": "Derived directly from your PDF brand manual, Pantone/HEX palette, custom fonts, and vectors.",
+      "es": "Derivado 100% de tu manual de marca en PDF, colores Pantone/HEX, tipografías y vectores."
+    },
+    "palette": {
+      "background": "#0b0c0e",
+      "surface": "#16191f",
+      "text": "#f3f2ee",
+      "accent": "#ff4d2e",
+      "secondaryAccent": "#2ee59d",
+      "pantone": []
+    },
+    "typography": {
+      "heading": "Custom (see brand/fonts/)",
+      "accent": "Custom (see brand/fonts/)",
+      "captions": "Manrope"
+    },
+    "pacing": "balanced",
+    "captionStyle": "phrase-highlight"
+  }
+}

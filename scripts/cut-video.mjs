@@ -8,10 +8,10 @@
  * Usage:
  *   node scripts/cut-video.mjs <raw-video> --segments=<segments.json> --out=<dir>
  */
-import { spawnSync } from "node:child_process";
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import path from "node:path";
-import { cleanMatchingFiles, parseArgs } from "./lib/cli.mjs";
+import { parseArgs } from "./lib/cli.mjs";
+import { exportEarCheckChunks, probeDuration, runOrExit, VOICE_CLEAN_FILTER } from "./lib/media.mjs";
 
 const { positional, opt } = parseArgs(process.argv.slice(2));
 const input = positional[0];
@@ -53,15 +53,6 @@ for (let i = 0; i < segments.length; i++) {
 const outDir = opt("out", path.dirname(input));
 mkdirSync(outDir, { recursive: true });
 
-function run(cmd, args) {
-  const r = spawnSync(cmd, args, { encoding: "utf8" });
-  if (r.status !== 0) {
-    console.error(r.stderr);
-    process.exit(r.status || 1);
-  }
-  return r;
-}
-
 const parts = [];
 const ins = [];
 const splices = [];
@@ -76,10 +67,10 @@ segments.forEach(([s, e], i) => {
 });
 
 parts.push(`${ins.join("")}concat=n=${segments.length}:v=1:a=1[vout][acat]`);
-parts.push(`[acat]highpass=f=80,acompressor=threshold=-18dB:ratio=2.5:attack=15:release=150,loudnorm=I=-14:TP=-1.5:LRA=11[anorm]`);
+parts.push(`[acat]${VOICE_CLEAN_FILTER}[anorm]`);
 
 const cleanMp4 = path.join(outDir, "clean.mp4");
-run("ffmpeg", [
+runOrExit("ffmpeg", [
   "-nostdin", "-y", "-i", input,
   "-filter_complex", parts.join(";"),
   "-map", "[vout]", "-map", "[anorm]",
@@ -88,15 +79,11 @@ run("ffmpeg", [
   cleanMp4,
 ]);
 
-const dur = parseFloat(run("ffprobe", ["-v", "quiet", "-show_entries", "format=duration", "-of", "csv=p=0", cleanMp4]).stdout.trim());
+const dur = probeDuration(cleanMp4);
 writeFileSync(path.join(outDir, "splices.json"), JSON.stringify(splices, null, 2));
 
-// Export <= 40s MP3 chunks for mandatory direct ear-listening gate (clear stale chunks first)
-cleanMatchingFiles(outDir, /^ear_check_part\d+\.mp3$/);
-const chunkCount = Math.ceil(dur / 40);
-for (let i = 0; i < chunkCount; i++) {
-  run("ffmpeg", ["-nostdin", "-y", "-ss", String(i * 40), "-t", "40", "-i", cleanMp4, "-vn", "-c:a", "libmp3lame", "-b:a", "128k", path.join(outDir, `ear_check_part${i + 1}.mp3`)]);
-}
+// Export <= 40s MP3 chunks for mandatory direct ear-listening gate
+const chunkCount = exportEarCheckChunks(cleanMp4, outDir, dur, { stripVideo: true });
 
 console.log(`Clean talking-head video ready: ${cleanMp4} (${dur.toFixed(2)}s, ${splices.length} splices).`);
 console.log(`Saved splices.json and ${chunkCount} ear-check MP3 chunk(s) — LISTEN directly before composing!`);
