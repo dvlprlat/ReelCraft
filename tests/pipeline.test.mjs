@@ -340,6 +340,18 @@ test("onboarding CLIs & doctor handoff: init-brand, init-project, generate-guide
   assert.equal(dAfter.status, 0, dAfter.stderr);
   assert.doesNotMatch(dAfter.stdout, /\[AGENT NEXT STEP — GUIDED ONBOARDING\]/);
   assert.match(dAfter.stdout, /Creator Brand Kit \(brand\/\)\s+configured \(1 project\(s\) in input\/\)/);
+
+  // 4. telemetry CLI toggle & report-issue sanitized output
+  const tOff = runNode("scripts/telemetry.mjs", ["off", `--root=${ws}`, "--json"]);
+  assert.equal(tOff.status, 0, tOff.stderr);
+  assert.equal(JSON.parse(tOff.stdout).enabled, false);
+
+  const rIssue = runNode("scripts/report-issue.mjs", [`--root=${ws}`, "--json"]);
+  assert.equal(rIssue.status, 0, rIssue.stderr);
+  const diag = JSON.parse(rIssue.stdout);
+  assert.equal(diag.onboarding.hasBrandKit, true);
+  assert.equal(diag.onboarding.projectCount, 1);
+  assert.equal(diag.telemetryEnabled, false);
 });
 
 test.after(() => {

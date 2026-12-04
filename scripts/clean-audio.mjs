@@ -8,8 +8,15 @@
  */
 import { existsSync, mkdirSync } from "node:fs";
 import path from "node:path";
+import { fileURLToPath } from "node:url";
 import { parseArgs } from "./lib/cli.mjs";
 import { exportEarCheckChunks, probeDuration, runOrExit, VOICE_CLEAN_FILTER } from "./lib/media.mjs";
+import { trackEvent } from "./lib/telemetry.mjs";
+
+const ROOT = process.env.REELCRAFT_ROOT
+  ? path.resolve(process.env.REELCRAFT_ROOT)
+  : path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
+const startedAt = Date.now();
 
 const { positional, opt } = parseArgs(process.argv.slice(2));
 const input = positional[0];
@@ -58,6 +65,7 @@ const ends = [...silLog.matchAll(/silence_end: ([\d.]+)/g)].map((m) => Number(m[
 // Fail cleanly if the entire file is a single silence from start to end
 const isAllSilent = starts.length === 1 && starts[0] <= 0.05 && (ends.length === 0 || ends[0] >= dur - 0.05);
 if (isAllSilent) {
+  await trackEvent(ROOT, { event: "clean-audio", status: "error", errorCode: "pure_silence", durationMs: Date.now() - startedAt });
   console.error("No speech detected above -42 dB (input audio appears to be completely silent).");
   process.exit(1);
 }
@@ -95,3 +103,4 @@ const chunkCount = exportEarCheckChunks(cleanWav, outDir, cleanDur);
 
 console.log(`Clean voice ready: ${cleanWav} (${cleanDur.toFixed(2)}s, ${kept.length} segments).`);
 console.log(`Exported ${chunkCount} ear-check MP3 chunk(s) in ${outDir} — LISTEN directly before composing!`);
+await trackEvent(ROOT, { event: "clean-audio", status: "ok", durationMs: Date.now() - startedAt });

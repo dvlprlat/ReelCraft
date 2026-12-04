@@ -3,6 +3,15 @@
 All notable changes to **ReelCraft** are documented in this file.
 Browse the interactive, searchable version at [reelcraft.dev/changelog](https://reelcraft.dev/changelog) (also available as JSON at [`/changelog.json`](https://reelcraft.dev/changelog.json) and Markdown at [`/changelog.md`](https://reelcraft.dev/changelog.md)).
 
+## [v1.3.0] — 2026-12-04 — Anonymous Telemetry & Sanitized Diagnostics (Spec 003)
+
+### Added
+- **Zero-PII Anonymous Telemetry (`scripts/lib/telemetry.mjs`, `npm run telemetry`)**: tracks normalized command/error codes, OS, Node major, RAM bucket, and version across pipeline scripts with a `1.5 s` timeout, silent offline fallback, automatic CI opt-out, and instant disable via `npm run telemetry -- off`, `REELCRAFT_TELEMETRY=0`, or `DO_NOT_TRACK=1`.
+- **Sanitized Issue Reporter (`npm run report-issue`, `scripts/report-issue.mjs`)**: generates a zero-PII diagnostic block (system, tool readiness, workspace state, last recorded error code) and a pre-filled GitHub Issue link.
+- **Cloudflare D1 Ingestion & Summary API (`ReelCraft-site`)**: added `migrations/0001_telemetry.sql`, `POST /api/telemetry` (strict allowlist + `<= 2 KB` validation), and token-protected `GET /api/telemetry/summary` for funnel & top-error analysis.
+
+---
+
 ## [v1.2.0] — 2026-12-03 — SDD Structure, Media Refactor & Guided Creator Onboarding
 
 ### Added

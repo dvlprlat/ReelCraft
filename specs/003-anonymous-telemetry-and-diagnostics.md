@@ -1,8 +1,8 @@
 # Spec 003: Anonymous Telemetry, Error Diagnostics & Funnel Metrics
 
-- **Status:** Draft (Pending Review)
+- **Status:** Implemented
 - **Created:** 2026-12-03
-- **Updated:** 2026-12-03
+- **Updated:** 2026-12-04
 
 ## 1. Problem & Context
 ReelCraft is used primarily by non-technical creators across macOS, Windows, and Linux via multiple AI agents (Claude Code, Claude Cowork, Antigravity, Codex, OpenCode). Today, maintainers have no visibility into where users get stuck (e.g., missing FFmpeg, `yt-dlp` download failures, `HYPERFRAMES_CHROME_SANDBOX`, low RAM without Groq, or onboarding drop-offs) unless a user manually opens a GitHub issue.
@@ -17,12 +17,9 @@ ReelCraft is used primarily by non-technical creators across macOS, Windows, and
 - **Non-Goals:**
   - User profiling, cross-site tracking, advertising analytics, or collecting any user media/text content.
 
-## 3. Open Design Decisions (To Confirm Before Implementation)
-1. **Consent Model:**
-   - **Option A — Opt-in:** asked once during Guided Onboarding (*"Can ReelCraft send anonymous error reports to help improve the tool?"*).
-   - **Option B — Transparent Opt-out:** enabled by default with clear notice on first `setup`/`doctor` and instant disable via `REELCRAFT_TELEMETRY=0`, `DO_NOT_TRACK=1`, or `npm run telemetry -- off`.
-2. **Cloudflare Storage Backend (`ReelCraft-site`):**
-   - **Cloudflare D1** (SQLite serverless, 100k writes/day free, easy SQL queries for top errors & funnel) vs **Workers Analytics Engine**.
+## 3. Approved Design Decisions
+1. **Consent Model:** **Transparent Opt-out** — enabled by default with a clear one-time notice in `doctor`/`setup`, disabled in CI (`CI=true`) and instantly toggleable via `REELCRAFT_TELEMETRY=0`, `DO_NOT_TRACK=1`, or `npm run telemetry -- off`.
+2. **Cloudflare Storage Backend (`ReelCraft-site`):** **Cloudflare D1** (SQLite serverless, 100k writes/day free) with migration `migrations/0001_telemetry.sql`, `POST /api/telemetry`, and token-protected `GET /api/telemetry/summary`.
 
 ## 4. Proposed Event Schema (Zero PII)
 ```json

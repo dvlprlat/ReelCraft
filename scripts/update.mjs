@@ -16,8 +16,11 @@ import { existsSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { parseArgs } from "./lib/cli.mjs";
+import { trackEvent } from "./lib/telemetry.mjs";
 import { checkForUpdates, classifyChangedFiles, clearUpdateCache, readHyperframesSpec } from "./lib/update.mjs";
 import { ensureYtDlp } from "./lib/ytdlp.mjs";
+
+const startedAt = Date.now();
 
 const ROOT = process.env.REELCRAFT_ROOT
   ? path.resolve(process.env.REELCRAFT_ROOT)
@@ -51,7 +54,9 @@ function gitPipe(args) {
 
 if (opts.check) {
   const status = checkForUpdates(ROOT, { force: true });
-  if (jsonMode) {
+  await trackEvent(ROOT, { event: "update", status: "ok", durationMs: Date.now() - startedAt });
+
+if (jsonMode) {
     console.log(JSON.stringify(status, null, 2));
   } else if (status.status === "update-available") {
     console.log(`⚠ Update available on origin/${status.branch}. Run \`npm run update\`.`);
@@ -91,6 +96,7 @@ if (dirty) {
       console.error("✗ Working tree has uncommitted changes; aborting update to protect your work.");
       console.error("  Commit or stash your changes, or re-run with: npm run update -- --stash");
     }
+    await trackEvent(ROOT, { event: "update", status: "error", errorCode: "dirty_git_tree", durationMs: Date.now() - startedAt });
     process.exit(1);
   }
   log("Stashing uncommitted changes...");
@@ -119,6 +125,7 @@ if (pullRes.status !== 0) {
   };
   if (jsonMode) console.log(JSON.stringify(err, null, 2));
   else console.error(`✗ ${err.error}`);
+  await trackEvent(ROOT, { event: "update", status: "error", errorCode: "git_pull_failed", durationMs: Date.now() - startedAt });
   process.exit(1);
 }
 
@@ -190,6 +197,8 @@ const summary = {
   synced,
   ytdlp: ytdlpResult ? { ok: ytdlpResult.ok, version: ytdlpResult.version, source: ytdlpResult.source } : null,
 };
+
+await trackEvent(ROOT, { event: "update", status: "ok", durationMs: Date.now() - startedAt });
 
 if (jsonMode) {
   console.log(JSON.stringify(summary, null, 2));

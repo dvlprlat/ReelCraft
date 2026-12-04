@@ -10,8 +10,15 @@
  */
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import path from "node:path";
+import { fileURLToPath } from "node:url";
 import { parseArgs } from "./lib/cli.mjs";
 import { exportEarCheckChunks, probeDuration, runOrExit, VOICE_CLEAN_FILTER } from "./lib/media.mjs";
+import { trackEvent } from "./lib/telemetry.mjs";
+
+const ROOT = process.env.REELCRAFT_ROOT
+  ? path.resolve(process.env.REELCRAFT_ROOT)
+  : path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
+const startedAt = Date.now();
 
 const { positional, opt } = parseArgs(process.argv.slice(2));
 const input = positional[0];
@@ -87,3 +94,4 @@ const chunkCount = exportEarCheckChunks(cleanMp4, outDir, dur, { stripVideo: tru
 
 console.log(`Clean talking-head video ready: ${cleanMp4} (${dur.toFixed(2)}s, ${splices.length} splices).`);
 console.log(`Saved splices.json and ${chunkCount} ear-check MP3 chunk(s) — LISTEN directly before composing!`);
+await trackEvent(ROOT, { event: "cut-video", status: "ok", durationMs: Date.now() - startedAt });

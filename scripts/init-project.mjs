@@ -9,6 +9,9 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { parseArgs } from "./lib/cli.mjs";
 import { initProjectWorkspace } from "./lib/onboarding.mjs";
+import { trackEvent } from "./lib/telemetry.mjs";
+
+const startedAt = Date.now();
 
 const REPO_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const { positional, opts, opt } = parseArgs(process.argv.slice(2), { booleans: ["json"] });
@@ -23,6 +26,12 @@ const targetRoot = opt("root", process.env.REELCRAFT_ROOT || REPO_ROOT);
 const res = initProjectWorkspace(targetRoot, slug, {
   mode: opt("mode", "talking-head"),
   lang: opt("lang", "es"),
+});
+
+await trackEvent(targetRoot, {
+  event: "init-project",
+  status: "ok",
+  durationMs: Date.now() - startedAt,
 });
 
 if (opts.json) {

@@ -18,6 +18,9 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { parseArgs } from "./lib/cli.mjs";
 import { initBrandWorkspace, loadStylePresets } from "./lib/onboarding.mjs";
+import { trackEvent } from "./lib/telemetry.mjs";
+
+const startedAt = Date.now();
 
 const REPO_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const { opts, opt } = parseArgs(process.argv.slice(2), { booleans: ["force", "json", "list-presets"] });
@@ -66,6 +69,12 @@ const result = initBrandWorkspace(
   },
   REPO_ROOT
 );
+
+await trackEvent(targetRoot, {
+  event: "init-brand",
+  status: "ok",
+  durationMs: Date.now() - startedAt,
+});
 
 if (opts.json) {
   console.log(JSON.stringify(result, null, 2));

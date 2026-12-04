@@ -10,8 +10,11 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { loadEnv } from "./lib/cli.mjs";
 import { detectOnboardingState } from "./lib/onboarding.mjs";
+import { maybePrintTelemetryNotice, trackEvent } from "./lib/telemetry.mjs";
 import { checkForUpdates } from "./lib/update.mjs";
 import { resolveYtDlp } from "./lib/ytdlp.mjs";
+
+const startedAt = Date.now();
 
 const ROOT = process.env.REELCRAFT_ROOT
   ? path.resolve(process.env.REELCRAFT_ROOT)
@@ -114,4 +117,12 @@ if (onboarding.needsOnboarding) {
     console.log("  → Create their first video project folder (`npm run init-project -- <slug>`) and collect script + raw video/audio.");
   }
 }
+maybePrintTelemetryNotice(ROOT);
+await trackEvent(ROOT, {
+  event: "doctor",
+  status: !ffmpeg.ok || nodeMajor < 22 ? "error" : "ok",
+  errorCode: nodeMajor < 22 ? "missing_node22" : !ffmpeg.ok ? "missing_ffmpeg" : null,
+  durationMs: Date.now() - startedAt,
+  provider: hasGroqKey ? "groq" : whisperBin ? "local" : "none",
+});
 console.log("");

@@ -58,3 +58,12 @@ Corre `npm run doctor` (o pídele a tu agente que lo haga). Si tu equipo tiene p
 3. **Sin instalar nada local:** Abre el repo en **GitHub Codespaces** (usa `.devcontainer/devcontainer.json` con horas gratuitas al mes).
 
 Consulta los pasos detallados en [CLOUD_SETUP.md](CLOUD_SETUP.md).
+
+---
+
+## Telemetría Anónima y Privacidad
+
+Para detectar en qué pasos se atoran más los usuarios, ReelCraft envía métricas técnicas **100% anónimas (cero datos personales)**: solo códigos normalizados de evento/error, sistema operativo, versión de Node, rango de RAM y versión de ReelCraft. **Nunca se envían rutas, guiones, archivos ni datos de tu marca.**
+
+- Desactívala cuando quieras: `npm run telemetry -- off`, o define `REELCRAFT_TELEMETRY=0` / `DO_NOT_TRACK=1` (se desactiva sola en `CI`).
+- ¿Encontraste un fallo? Corre `npm run report-issue` para generar un diagnóstico limpio listo para GitHub Issues.

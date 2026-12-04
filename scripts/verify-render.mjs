@@ -9,8 +9,15 @@
  */
 import { existsSync, mkdirSync } from "node:fs";
 import path from "node:path";
+import { fileURLToPath } from "node:url";
 import { parseArgs } from "./lib/cli.mjs";
 import { buildContactSheet, exportEarCheckChunks, probeMedia, runOrExit } from "./lib/media.mjs";
+import { trackEvent } from "./lib/telemetry.mjs";
+
+const ROOT = process.env.REELCRAFT_ROOT
+  ? path.resolve(process.env.REELCRAFT_ROOT)
+  : path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
+const startedAt = Date.now();
 
 const { positional, opt } = parseArgs(process.argv.slice(2));
 const video = positional[0];
@@ -59,5 +66,12 @@ console.log(`  Black frames: ${blackLines.length === 0 ? "0 ✓" : `${blackLines
 console.log(`  Loudness:     ${lufs !== null ? `${lufs} LUFS${loudnessWarn ? " ⚠ (target -14 LUFS)" : " ✓"}` : "n/a"} | True Peak: ${peak !== null ? `${peak} dBFS${peakWarn ? " ⚠ (target <= -1.0)" : " ✓"}` : "n/a"}`);
 console.log(`  Audit sheet:  ${frameCount > 0 ? `${sheet} (${frameCount} frames, ${cols}x${rows})` : "none"}`);
 console.log(`  Ear-check:    ${earChunks > 0 ? `${earChunks} MP3 chunk(s) in ${auditDir}` : "none"}\n`);
+
+await trackEvent(ROOT, {
+  event: "verify-render",
+  status: blackLines.length > 0 ? "error" : "ok",
+  errorCode: blackLines.length > 0 ? "black_frames" : null,
+  durationMs: Date.now() - startedAt,
+});
 
 if (blackLines.length > 0) process.exit(2);

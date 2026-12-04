@@ -16,6 +16,8 @@
     "generate-guide": "node scripts/generate-guide.mjs",
     "check-update": "node scripts/check-update.mjs",
     "update": "node scripts/update.mjs",
+    "telemetry": "node scripts/telemetry.mjs",
+    "report-issue": "node scripts/report-issue.mjs",
     "fetch-reference": "node scripts/fetch-reference.mjs",
     "transcribe": "node scripts/transcribe.mjs",
     "clean-audio": "node scripts/clean-audio.mjs",

@@ -14,6 +14,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { loadEnv, parseArgs } from "./lib/cli.mjs";
 import { readBrandGlossaryPrompt } from "./lib/onboarding.mjs";
+import { trackEvent } from "./lib/telemetry.mjs";
 
 const ROOT = process.env.REELCRAFT_ROOT
   ? path.resolve(process.env.REELCRAFT_ROOT)
@@ -84,6 +85,7 @@ export function normalizeLang(rawLang) {
 }
 
 async function main() {
+  const startedAt = Date.now();
   loadEnv(ROOT);
 
   const { positional, opt } = parseArgs(process.argv.slice(2));
@@ -118,6 +120,7 @@ async function main() {
   }
 
   if (provider === "none") {
+    await trackEvent(ROOT, { event: "transcribe", status: "error", errorCode: "whisper_missing", provider: "none", durationMs: Date.now() - startedAt });
     console.error("No transcription provider available.");
     console.error("Option A (Free Cloud, recommended): add GROQ_API_KEY to .env (https://console.groq.com).");
     console.error("Option B (Local): install whisper.cpp + ggml-large-v3-turbo.bin in ./whisper.cpp/");
@@ -158,6 +161,7 @@ async function main() {
       body: form,
     });
     if (!res.ok) {
+      await trackEvent(ROOT, { event: "transcribe", status: "error", errorCode: "groq_api_error", provider: "groq", durationMs: Date.now() - startedAt });
       console.error(`Groq API error ${res.status}:`, await res.text());
       process.exit(1);
     }
@@ -170,6 +174,7 @@ async function main() {
     })).filter((w) => w.text.length > 0);
   } else {
     if (!localWhisper) {
+      await trackEvent(ROOT, { event: "transcribe", status: "error", errorCode: "whisper_missing", provider: "local", durationMs: Date.now() - startedAt });
       console.error("Local whisper.cpp binary not found (expected ./whisper.cpp/main or ./whisper.cpp/build/bin/whisper-cli).");
       console.error("Tip: use --provider=groq with a free GROQ_API_KEY in .env.");
       process.exit(1);
@@ -214,6 +219,7 @@ async function main() {
     console.log(`\n⚠ ${lowConf.length} low-confidence word(s) (<0.75):`);
     for (const w of lowConf) console.log(`  @${(w.startMs / 1000).toFixed(2)}s (${w.confidence.toFixed(2)}): "${w.text}"`);
   }
+  await trackEvent(ROOT, { event: "transcribe", status: "ok", provider, durationMs: Date.now() - startedAt });
 }
 
 const isMain = process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url);

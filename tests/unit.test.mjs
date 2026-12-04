@@ -18,6 +18,13 @@ import {
   sanitizeSlug,
   writeQuickGuide,
 } from "../scripts/lib/onboarding.mjs";
+import {
+  buildTelemetryPayload,
+  getRamBucket,
+  isTelemetryEnabled,
+  setTelemetryEnabled,
+  trackEvent,
+} from "../scripts/lib/telemetry.mjs";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 
@@ -264,6 +271,67 @@ test("onboarding helpers: presets, Brand Kit, glossary prompt, project scaffold,
     const gEn = writeQuickGuide(tmp, { lang: "en" });
     assert.equal(gEn.filename, "QUICK_GUIDE.md");
     assert.match(readFileSync(gEn.outPath, "utf8"), /ReelCraft Quick Guide — Estudio Sol/);
+  } finally {
+    rmSync(tmp, { recursive: true, force: true });
+  }
+});
+
+test("telemetry helpers: zero-PII clamping, opt-out flags, and silent offline fallback", async () => {
+  assert.equal(getRamBucket(4 * 1024 ** 3), "<8gb");
+  assert.equal(getRamBucket(12 * 1024 ** 3), "8-16gb");
+  assert.equal(getRamBucket(32 * 1024 ** 3), "16gb+");
+
+  const tmp = path.join(os.tmpdir(), `rc-tel-${Date.now()}`);
+  mkdirSync(tmp, { recursive: true });
+  try {
+    // Opt-out env vars & CI
+    assert.equal(isTelemetryEnabled(tmp, {}), true);
+    assert.equal(isTelemetryEnabled(tmp, { DO_NOT_TRACK: "1" }), false);
+    assert.equal(isTelemetryEnabled(tmp, { REELCRAFT_TELEMETRY: "0" }), false);
+    assert.equal(isTelemetryEnabled(tmp, { CI: "true" }), false);
+
+    // Persisted toggle off
+    setTelemetryEnabled(tmp, false);
+    assert.equal(isTelemetryEnabled(tmp, {}), false);
+    setTelemetryEnabled(tmp, true);
+    assert.equal(isTelemetryEnabled(tmp, {}), true);
+
+    // Arbitrary error strings are clamped to unknown_error (zero PII)
+    const p = buildTelemetryPayload(tmp, { event: "transcribe", status: "error", errorCode: "/home/secret/path.mp4", provider: "groq" }, ROOT);
+    assert.equal(p.errorCode, "unknown_error");
+    assert.equal(p.env.provider, "groq");
+
+    // trackEvent respects DO_NOT_TRACK and never calls fetch
+    let fetchCalls = 0;
+    const resOff = await trackEvent(
+      tmp,
+      { event: "doctor", status: "ok" },
+      {
+        env: { DO_NOT_TRACK: "1" },
+        fetchFn: async () => {
+          fetchCalls++;
+          return { ok: true, status: 204 };
+        },
+        repoRoot: ROOT,
+      }
+    );
+    assert.equal(resOff.sent, false);
+    assert.equal(fetchCalls, 0);
+
+    // trackEvent swallows network errors silently
+    const resErr = await trackEvent(
+      tmp,
+      { event: "doctor", status: "error", errorCode: "missing_ffmpeg" },
+      {
+        env: {},
+        fetchFn: async () => {
+          throw new Error("offline");
+        },
+        repoRoot: ROOT,
+      }
+    );
+    assert.equal(resErr.sent, false);
+    assert.equal(resErr.reason, "network-error");
   } finally {
     rmSync(tmp, { recursive: true, force: true });
   }

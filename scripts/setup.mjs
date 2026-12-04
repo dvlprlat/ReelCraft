@@ -13,7 +13,11 @@ import { copyFileSync, existsSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { detectOnboardingState } from "./lib/onboarding.mjs";
+import { maybePrintTelemetryNotice, trackEvent } from "./lib/telemetry.mjs";
 import { ensureYtDlp } from "./lib/ytdlp.mjs";
+
+const startedAt = Date.now();
+let ytFailed = false;
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const args = new Set(process.argv.slice(2));
@@ -51,6 +55,7 @@ if (installYtDlp) {
   if (yt.ok) {
     console.log(`yt-dlp ready (${yt.source}, ${yt.version}): ${yt.bin}`);
   } else {
+    ytFailed = true;
     console.warn(`⚠ Could not install yt-dlp automatically (${yt.error}). You can retry with \`npm run setup -- --yt-dlp\`.`);
   }
 }
@@ -66,6 +71,13 @@ if (installVision) {
 }
 
 console.log("\nSetup finished! Run `npm run doctor` to verify your environment.");
+maybePrintTelemetryNotice(ROOT);
+await trackEvent(ROOT, {
+  event: "setup",
+  status: ytFailed ? "error" : "ok",
+  errorCode: ytFailed ? "ytdlp_download_failed" : null,
+  durationMs: Date.now() - startedAt,
+});
 
 const onboarding = detectOnboardingState(ROOT);
 if (onboarding.needsOnboarding) {

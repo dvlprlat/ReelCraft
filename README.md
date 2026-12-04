@@ -99,6 +99,13 @@ node scripts/verify-render.mjs out/demo.mp4                         # Final tech
 - **SFX (`assets/sfx/`):** 19 royalty-free transition & accent sounds (Pixabay Content License — see `assets/sfx/CREDITS.md`).
 - **Vision Model (`assets/models/yunet.onnx`):** OpenCV Zoo YuNet face & eye-landmark model (MIT).
 
+## Anonymous Telemetry & Privacy
+
+ReelCraft collects strictly **anonymous, zero-PII** command/error metrics (normalized event & error codes, OS, Node major, RAM bucket, and version) to spot common installation or pipeline issues. **No file paths, scripts, brand assets, or user content are ever sent.**
+
+- Disable anytime: `npm run telemetry -- off`, or set `REELCRAFT_TELEMETRY=0` / `DO_NOT_TRACK=1` (automatically disabled in `CI`).
+- Need help with an error? Run `npm run report-issue` to print a sanitized diagnostic summary and a pre-filled GitHub Issue link.
+
 ## License
 
 MIT — see [LICENSE](LICENSE).
