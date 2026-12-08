@@ -6,7 +6,7 @@
  * Usage:
  *   node scripts/clean-audio.mjs <input-audio> --out=<dir> [--max-silence=0.45] [--kept-pause=0.16]
  */
-import { existsSync, mkdirSync } from "node:fs";
+import { existsSync, mkdirSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { parseArgs } from "./lib/cli.mjs";
@@ -88,19 +88,24 @@ if (kept.length === 0) {
 
 const parts = [];
 const ins = [];
+const splices = [];
+let acc = 0;
 kept.forEach(([s, e], i) => {
   parts.push(`[0:a]atrim=start=${s.toFixed(3)}:end=${e.toFixed(3)},asetpts=PTS-STARTPTS,afade=t=in:st=0:d=0.012,areverse,afade=t=in:st=0:d=0.012,areverse[a${i}]`);
   ins.push(`[a${i}]`);
+  acc += e - s;
+  if (i < kept.length - 1) splices.push(Number(acc.toFixed(3)));
 });
 parts.push(`${ins.join("")}concat=n=${kept.length}:v=0:a=1[aout]`);
 
 runOrExit("ffmpeg", ["-nostdin", "-y", "-i", normWav, "-filter_complex", parts.join(";"), "-map", "[aout]", "-ar", "48000", "-ac", "1", "-c:a", "pcm_s16le", cleanWav]);
 
 const cleanDur = probeDuration(cleanWav);
+writeFileSync(path.join(outDir, "splices.json"), JSON.stringify(splices, null, 2));
 
 // 3. Export <= 40s MP3 chunks for mandatory direct ear-listening gate
 const chunkCount = exportEarCheckChunks(cleanWav, outDir, cleanDur);
 
-console.log(`Clean voice ready: ${cleanWav} (${cleanDur.toFixed(2)}s, ${kept.length} segments).`);
-console.log(`Exported ${chunkCount} ear-check MP3 chunk(s) in ${outDir} — LISTEN directly before composing!`);
+console.log(`Clean voice ready: ${cleanWav} (${cleanDur.toFixed(2)}s, ${kept.length} segments, ${splices.length} splices).`);
+console.log(`Saved splices.json and ${chunkCount} ear-check MP3 chunk(s) in ${outDir} — run audit-audio.mjs (and listen if supported)!`);
 await trackEvent(ROOT, { event: "clean-audio", status: "ok", durationMs: Date.now() - startedAt });

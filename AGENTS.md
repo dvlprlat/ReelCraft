@@ -88,12 +88,17 @@ Run `npm run doctor` (which also performs a fast, cached `check-update` against 
 2. **Inspect every flagged span `>= 1.2 s`:** Full-file Whisper frequently hides repeated false starts and "remembering the script" pauses inside stretched word spans. Inspect short slices around every `>= 1.2 s` span to remove all retakes and hesitations.
 3. **Cut cleanly:**
    - **Talking-Head:** Save verified `[start, end]` segments to `work/<slug>/segments.json` (cutting only in `< -38 dB` silence valleys with `>= 80 ms` breathing room) and run:
-     `node scripts/cut-video.mjs input/<slug>/raw.* --segments=work/<slug>/segments.json --out=work/<slug>`
+     `node scripts/cut-video.mjs input/<slug>/raw.* --segments=work/<slug>/segments.json --out=work/<slug> [--lut=brand/luts/<grade>.cube]`
+     *(Pass `--lut` when the creator shoots in Apple Log / S-Log3 / C-Log and provides a `.cube` LUT).*
    - **Faceless:** Run:
      `node scripts/clean-audio.mjs input/<slug>/voice.* --out=work/<slug>`
-4. **MANDATORY EAR-LISTENING GATE:**
-   - Both scripts automatically export `<= 40 s` MP3 chunks (`work/<slug>/ear_check_part*.mp3`).
-   - **You MUST listen directly to every MP3 chunk** (using your audio file-reading tool) before building HyperFrames! Whisper routinely hides clipped half-syllables and creator stutters. Fix any audible glitch before moving on.
+4. **DETERMINISTIC AUDIO AUDIT & CAPABILITY-AWARE EAR GATE:**
+   - Both scripts export `work/<slug>/splices.json` and `<= 40 s` MP3 chunks (`work/<slug>/ear_check_part*.mp3`).
+   - **Always run the deterministic acoustic splice audit first:**
+     `node scripts/audit-audio.mjs work/<slug>/<clean.mp4|voice.clean.wav> --splices=work/<slug>/splices.json --out=work/<slug>`
+     If any splice is flagged `CLIPPED_BOUNDARY` or `SPLICE_CLICK`, widen that segment boundary into a `< -38 dB` silence valley and re-cut before proceeding.
+   - **If your runtime supports native audio file reading** (e.g., Antigravity / multimodal Gemini): listen directly to every `ear_check_part*.mp3` chunk to catch subtle editorial stutters.
+   - **If your runtime is text-only** (e.g., Claude Code, Codex CLI, OpenCode): rely on `audio_audit.json` (`status: "pass"`) and explicitly present the `ear_check_part*.mp3` file paths + audit summary to the creator in Checkpoint 1 for a quick human listen — **never claim to have listened to audio you could not hear**.
 5. **Checkpoint 1 (Wait for user approval):** Present the clean transcript and cut summary to the user. Wait for confirmation.
 
 ### Phase 3 — Visual Splice Audit (Talking-Head Only)

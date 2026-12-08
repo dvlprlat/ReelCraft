@@ -3,6 +3,21 @@
 All notable changes to **ReelCraft** are documented in this file.
 Browse the interactive, searchable version at [reelcraft.dev/changelog](https://reelcraft.dev/changelog) (also available as JSON at [`/changelog.json`](https://reelcraft.dev/changelog.json) and Markdown at [`/changelog.md`](https://reelcraft.dev/changelog.md)).
 
+## [v1.4.0] — 2026-12-08 — Deterministic Audio Splice Gate, HyperFrames Pinning & 3D LUT Support (Specs 004 & 005)
+
+### Added
+- **Deterministic Acoustic Splice Auditor (`npm run audit-audio`, `scripts/audit-audio.mjs`, `scripts/lib/audio-audit.mjs`, Spec 004)**: inspects `±45 ms` PCM windows around every splice in `splices.json` to flag clipped syllables (`CLIPPED_BOUNDARY`) and seam transients (`SPLICE_CLICK`), writing `work/<slug>/audio_audit.json` so text-only CLI agents (Claude Code, Codex, OpenCode) have a deterministic audio gate without requiring native audio input.
+- **Faceless `splices.json` Parity (`scripts/clean-audio.mjs`)**: exports `splices.json` alongside `voice.clean.wav` so both Talking-Head and Faceless workflows share `audit-audio.mjs`.
+- **Optional 3D LUT Color Transform (`scripts/cut-video.mjs --lut=<file.cube>`, Spec 005)**: supports `.cube` / `.3dl` LUTs via FFmpeg `lut3d` (tetrahedral interpolation) for Apple Log / S-Log3 / C-Log footage with cross-platform path escaping.
+- **HyperFrames CLI Contract Guard (`tests/pipeline.test.mjs`)**: verifies required HyperFrames subcommands (`lint`, `check`, `snapshot`, `render`, `browser`) and exact SemVer pinning in `npm test`.
+- **100% GitHub Community Health**: added `CONTRIBUTING.md`, `CODE_OF_CONDUCT.md`, `SECURITY.md`, YAML Issue Forms, and PR template.
+
+### Changed
+- Pinned `hyperframes` to exact version `0.9.53` in `package.json` to prevent unintended pre-1.0 CLI drift.
+- Updated `AGENTS.md` Phase 2 with capability-aware Ear-Listening Gate rules (audio-capable vs. text-only CLI agents).
+
+---
+
 ## [v1.3.0] — 2026-12-04 — Anonymous Telemetry & Sanitized Diagnostics (Spec 003)
 
 ### Added

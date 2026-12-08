@@ -6,13 +6,20 @@
  * exports splices.json, and exports <= 40s MP3 ear-check chunks.
  *
  * Usage:
- *   node scripts/cut-video.mjs <raw-video> --segments=<segments.json> --out=<dir>
+ *   node scripts/cut-video.mjs <raw-video> --segments=<segments.json> --out=<dir> [--lut=<file.cube>]
  */
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { parseArgs } from "./lib/cli.mjs";
-import { exportEarCheckChunks, probeDuration, runOrExit, VOICE_CLEAN_FILTER } from "./lib/media.mjs";
+import {
+  escapeFfmpegFilterPath,
+  exportEarCheckChunks,
+  probeDuration,
+  runOrExit,
+  validateLutFile,
+  VOICE_CLEAN_FILTER,
+} from "./lib/media.mjs";
 import { trackEvent } from "./lib/telemetry.mjs";
 
 const ROOT = process.env.REELCRAFT_ROOT
@@ -23,9 +30,10 @@ const startedAt = Date.now();
 const { positional, opt } = parseArgs(process.argv.slice(2));
 const input = positional[0];
 const segmentsPath = opt("segments", "");
+const lutArg = opt("lut", "");
 
 if (!input || !segmentsPath) {
-  console.error("Usage: node scripts/cut-video.mjs <raw-video> --segments=<segments.json> --out=<dir>");
+  console.error("Usage: node scripts/cut-video.mjs <raw-video> --segments=<segments.json> --out=<dir> [--lut=<file.cube>]");
   process.exit(1);
 }
 if (!existsSync(input)) {
@@ -35,6 +43,17 @@ if (!existsSync(input)) {
 if (!existsSync(segmentsPath)) {
   console.error(`Segments file not found: ${segmentsPath}`);
   process.exit(1);
+}
+
+let lutFilter = "";
+if (lutArg) {
+  const lutCheck = validateLutFile(lutArg);
+  if (!lutCheck.ok) {
+    await trackEvent(ROOT, { event: "cut-video", status: "error", errorCode: "invalid_lut", durationMs: Date.now() - startedAt });
+    console.error(lutCheck.error);
+    process.exit(1);
+  }
+  lutFilter = `,lut3d=file='${escapeFfmpegFilterPath(lutCheck.resolvedPath)}':interp=tetrahedral`;
 }
 
 let segments;
@@ -66,7 +85,7 @@ const splices = [];
 let acc = 0;
 
 segments.forEach(([s, e], i) => {
-  parts.push(`[0:v]trim=start=${s.toFixed(3)}:end=${e.toFixed(3)},setpts=PTS-STARTPTS,scale=1080:1920:force_original_aspect_ratio=increase,crop=1080:1920,fps=30,format=yuv420p[v${i}]`);
+  parts.push(`[0:v]trim=start=${s.toFixed(3)}:end=${e.toFixed(3)},setpts=PTS-STARTPTS${lutFilter},scale=1080:1920:force_original_aspect_ratio=increase,crop=1080:1920,fps=30,format=yuv420p[v${i}]`);
   parts.push(`[0:a]atrim=start=${s.toFixed(3)}:end=${e.toFixed(3)},asetpts=PTS-STARTPTS,afade=t=in:st=0:d=0.012,areverse,afade=t=in:st=0:d=0.012,areverse[a${i}]`);
   ins.push(`[v${i}][a${i}]`);
   acc += e - s;

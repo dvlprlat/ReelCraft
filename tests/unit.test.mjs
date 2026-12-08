@@ -25,6 +25,15 @@ import {
   setTelemetryEnabled,
   trackEvent,
 } from "../scripts/lib/telemetry.mjs";
+import {
+  clampAuditWindow,
+  classifySpliceBoundary,
+  computePcmStats,
+  computeSeamStepDelta,
+  SILENCE_FLOOR_DB,
+  summarizeAudioAudit,
+} from "../scripts/lib/audio-audit.mjs";
+import { escapeFfmpegFilterPath, validateLutFile } from "../scripts/lib/media.mjs";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 
@@ -332,6 +341,90 @@ test("telemetry helpers: zero-PII clamping, opt-out flags, and silent offline fa
     );
     assert.equal(resErr.sent, false);
     assert.equal(resErr.reason, "network-error");
+  } finally {
+    rmSync(tmp, { recursive: true, force: true });
+  }
+});
+
+test("audio-audit helpers: RMS/peak stats, window clamping, boundary classification, and summary (Spec 004)", () => {
+  // Silent PCM buffer
+  const silence = new Int16Array(480);
+  assert.deepEqual(computePcmStats(silence), { rmsDb: SILENCE_FLOOR_DB, peakDb: SILENCE_FLOOR_DB });
+
+  // Full-scale constant wave -> ~0 dBFS
+  const loud = new Int16Array(480).fill(16384);
+  const loudStats = computePcmStats(loud);
+  assert.ok(loudStats.rmsDb > -7 && loudStats.rmsDb < -5, `unexpected rmsDb: ${loudStats.rmsDb}`);
+
+  // Seam step delta detects abrupt DC jump
+  const preZero = new Int16Array(16).fill(0);
+  const postJump = new Int16Array(16).fill(16384);
+  assert.equal(computeSeamStepDelta(preZero, postJump), 0.5);
+
+  // Window clamping near 0 and durationSec
+  const wStart = clampAuditWindow(0.01, 10, 0.045);
+  assert.equal(wStart.startSec, 0);
+  assert.equal(wStart.splitOffsetSec, 0.01);
+  const wEnd = clampAuditWindow(9.99, 10, 0.045);
+  assert.equal(wEnd.endSec, 10);
+
+  // Boundary classification: pass vs fail vs click warn
+  const cleanSplice = classifySpliceBoundary({
+    index: 0,
+    timestampSec: 4.5,
+    preRmsDb: -48,
+    postRmsDb: -50,
+    boundaryPeakDb: -42,
+    maxStepDelta: 0.01,
+  });
+  assert.equal(cleanSplice.flags.length, 0);
+
+  const clippedSplice = classifySpliceBoundary({
+    index: 1,
+    timestampSec: 9.2,
+    preRmsDb: -16,
+    postRmsDb: -45,
+    boundaryPeakDb: -10,
+    maxStepDelta: 0.42,
+  });
+  assert.deepEqual(
+    clippedSplice.flags.map((f) => f.code),
+    ["CLIPPED_BOUNDARY", "SPLICE_CLICK"]
+  );
+
+  const summary = summarizeAudioAudit({
+    media: "clean.mp4",
+    durationSec: 12.34,
+    splices: [cleanSplice, clippedSplice],
+    thresholds: { windowMs: 45, rmsThresholdDb: -26 },
+    earCheckChunks: ["ear_check_part1.mp3"],
+  });
+  assert.equal(summary.status, "fail");
+  assert.equal(summary.spliceCount, 2);
+  assert.equal(summary.flaggedCount, 1);
+});
+
+test("spec 005 helpers: exact HyperFrames SemVer pin, LUT validation, and FFmpeg path escaping", () => {
+  const pkg = JSON.parse(readFileSync(path.join(ROOT, "package.json"), "utf8"));
+  assert.match(pkg.dependencies.hyperframes, /^\d+\.\d+\.\d+$/, "hyperframes must be pinned to an exact SemVer version");
+
+  assert.equal(
+    escapeFfmpegFilterPath("C:\\Users\\Demo\\my lut's:v1.cube"),
+    "C\\:/Users/Demo/my lut'\\''s\\:v1.cube"
+  );
+
+  assert.equal(validateLutFile("").ok, false);
+  assert.equal(validateLutFile("nonexistent.txt").ok, false);
+  assert.equal(validateLutFile("missing.cube").ok, false);
+
+  const tmp = path.join(os.tmpdir(), `rc-lut-${Date.now()}`);
+  mkdirSync(tmp, { recursive: true });
+  try {
+    const validCube = path.join(tmp, "grade.cube");
+    writeFileSync(validCube, "LUT_3D_SIZE 2\n");
+    const check = validateLutFile(validCube);
+    assert.equal(check.ok, true);
+    assert.equal(check.resolvedPath, validCube);
   } finally {
     rmSync(tmp, { recursive: true, force: true });
   }

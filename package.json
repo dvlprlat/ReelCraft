@@ -22,9 +22,10 @@
     "transcribe": "node scripts/transcribe.mjs",
     "clean-audio": "node scripts/clean-audio.mjs",
     "cut-video": "node scripts/cut-video.mjs",
+    "audit-audio": "node scripts/audit-audio.mjs",
     "verify-render": "node scripts/verify-render.mjs"
   },
   "dependencies": {
-    "hyperframes": "^0.9.53"
+    "hyperframes": "0.9.53"
   }
 }

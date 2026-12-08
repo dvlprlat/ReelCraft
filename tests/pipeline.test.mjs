@@ -354,6 +354,104 @@ test("onboarding CLIs & doctor handoff: init-brand, init-project, generate-guide
   assert.equal(diag.telemetryEnabled, false);
 });
 
+test("audit-audio.mjs: passes clean silence cuts, flags mid-tone clipped boundaries, and integrates with clean-audio splices.json (Spec 004)", () => {
+  // 1. Clean-audio generates splices.json and passes audit-audio.mjs cleanly
+  const outClean = path.join(TMP, "audit-clean-out");
+  const rClean = runNode("scripts/clean-audio.mjs", [wavSpeech, `--out=${outClean}`]);
+  assert.equal(rClean.status, 0, rClean.stderr);
+  assert.ok(existsSync(path.join(outClean, "splices.json")));
+
+  const rAuditClean = runNode("scripts/audit-audio.mjs", [
+    path.join(outClean, "voice.clean.wav"),
+    `--splices=${path.join(outClean, "splices.json")}`,
+    `--out=${outClean}`,
+    "--strict",
+  ]);
+  assert.equal(rAuditClean.status, 0, rAuditClean.stderr);
+  const cleanReport = JSON.parse(readFileSync(path.join(outClean, "audio_audit.json"), "utf8"));
+  assert.equal(cleanReport.status, "pass");
+  assert.equal(cleanReport.flaggedCount, 0);
+  assert.ok(cleanReport.earCheckChunks.includes("ear_check_part1.mp3"));
+
+  // 2. Continuous loud sine wave with a splice right in the middle -> flagged CLIPPED_BOUNDARY and fails --strict
+  const outClipped = path.join(TMP, "audit-clipped-out");
+  mkdirSync(outClipped, { recursive: true });
+  const clippedSplices = path.join(outClipped, "splices.json");
+  writeFileSync(clippedSplices, JSON.stringify([0.75]));
+
+  const rAuditClipped = runNode("scripts/audit-audio.mjs", [
+    wavContinuous,
+    `--splices=${clippedSplices}`,
+    `--out=${outClipped}`,
+    "--strict",
+  ]);
+  assert.equal(rAuditClipped.status, 1);
+  const clippedReport = JSON.parse(readFileSync(path.join(outClipped, "audio_audit.json"), "utf8"));
+  assert.equal(clippedReport.status, "fail");
+  assert.equal(clippedReport.flaggedCount, 1);
+  assert.ok(clippedReport.splices[0].flags.some((f) => f.code === "CLIPPED_BOUNDARY"));
+});
+
+test("cut-video.mjs --lut & HyperFrames CLI contract guard (Spec 005)", () => {
+  // 1. Minimal valid 2x2x2 identity 3D LUT inside a folder with spaces in its name
+  const lutDir = path.join(TMP, "my luts");
+  mkdirSync(lutDir, { recursive: true });
+  const identityLut = path.join(lutDir, "identity rec709.cube");
+  writeFileSync(
+    identityLut,
+    [
+      "TITLE \"Identity\"",
+      "LUT_3D_SIZE 2",
+      "0.0 0.0 0.0",
+      "1.0 0.0 0.0",
+      "0.0 1.0 0.0",
+      "1.0 1.0 0.0",
+      "0.0 0.0 1.0",
+      "1.0 0.0 1.0",
+      "0.0 1.0 1.0",
+      "1.0 1.0 1.0",
+      "",
+    ].join("\n")
+  );
+
+  const outLut = path.join(TMP, "cut-lut-out");
+  const segFile = path.join(FIX, "lut-segments.json");
+  writeFileSync(segFile, JSON.stringify([[0, 0.8]]));
+
+  const rLut = runNode("scripts/cut-video.mjs", [
+    mp4Short,
+    `--segments=${segFile}`,
+    `--out=${outLut}`,
+    `--lut=${identityLut}`,
+  ]);
+  assert.equal(rLut.status, 0, rLut.stderr);
+  assert.ok(existsSync(path.join(outLut, "clean.mp4")));
+
+  // Invalid LUT fails fast before FFmpeg
+  const rBadLut = runNode("scripts/cut-video.mjs", [
+    mp4Short,
+    `--segments=${segFile}`,
+    `--out=${outLut}`,
+    "--lut=nonexistent.cube",
+  ]);
+  assert.equal(rBadLut.status, 1);
+  assert.match(rBadLut.stderr, /LUT file not found/i);
+
+  // 2. HyperFrames CLI contract guard (mandatory in CI or when node_modules is installed)
+  const hfBin = path.join(ROOT, "node_modules", ".bin", process.platform === "win32" ? "hyperframes.cmd" : "hyperframes");
+  if (existsSync(hfBin) || process.env.CI) {
+    assert.ok(existsSync(hfBin), "hyperframes binary missing from node_modules/.bin");
+    const hfVer = spawnSync(hfBin, ["--version"], { cwd: ROOT, encoding: "utf8" });
+    assert.equal(hfVer.status, 0, hfVer.stderr);
+    const hfHelp = spawnSync(hfBin, ["--help"], { cwd: ROOT, encoding: "utf8" });
+    assert.equal(hfHelp.status, 0, hfHelp.stderr);
+    const helpText = `${hfHelp.stdout}\n${hfHelp.stderr}`;
+    for (const subcmd of ["lint", "check", "snapshot", "render", "browser"]) {
+      assert.match(helpText, new RegExp(`\\b${subcmd}\\b`), `HyperFrames CLI missing required subcommand: ${subcmd}`);
+    }
+  }
+});
+
 test.after(() => {
   rmSync(TMP, { recursive: true, force: true });
 });

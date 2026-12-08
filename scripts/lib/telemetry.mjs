@@ -18,6 +18,7 @@ export const ALLOWED_EVENTS = new Set([
   "transcribe",
   "clean-audio",
   "cut-video",
+  "audit-audio",
   "verify-render",
   "update",
 ]);
@@ -35,6 +36,8 @@ export const ALLOWED_ERROR_CODES = new Set([
   "input_not_found",
   "pure_silence",
   "invalid_segments",
+  "invalid_lut",
+  "clipped_audio",
   "black_frames",
   "dirty_git_tree",
   "git_pull_failed",

@@ -21,7 +21,7 @@
 
 ReelCraft combines **HyperFrames** (HTML/CSS/GSAP video rendering), **FFmpeg**, **Whisper / Groq** (word-level transcription), and **OpenCV YuNet** (eye-line tracking & jump-cut masking) behind a universal agent workflow (**Claude Code, Claude Cowork, Antigravity, Codex, OpenCode**).
 
-No React/TypeScript boilerplate. No rigid templates. Works for **both** **Talking-Head** (on-camera) and **Faceless** (voiceover + motion graphics / B-roll) videos in **any language**.
+No React/TypeScript boilerplate. No rigid templates. Works for **both** **Talking-Head** (on-camera) and **Faceless** (voiceover + motion graphics / B-roll) videos in **any language** — optimized for high-volume Rec.709 / iPhone / LUT-converted production (with optional `--lut=<file.cube>` for Apple Log / S-Log3 / C-Log footage; for bespoke cinema grading, use ReelCraft post-grade or as an assembly engine).
 
 ---
 
@@ -84,7 +84,8 @@ npm run init-project -- demo --mode=talking-head                    # Scaffold i
 npm run update                                                      # Pull latest ReelCraft & sync dependencies
 node scripts/fetch-reference.mjs "<url>" --out=work/demo/ref        # Analyze a style reference
 node scripts/transcribe.mjs input/demo/raw.mp4 --out=work/demo/raw  # Transcribe (Groq or local Whisper)
-node scripts/cut-video.mjs input/demo/raw.mp4 --segments=work/demo/segments.json --out=work/demo
+node scripts/cut-video.mjs input/demo/raw.mp4 --segments=work/demo/segments.json --out=work/demo [--lut=brand/luts/rec709.cube]
+node scripts/audit-audio.mjs work/demo/clean.mp4 --splices=work/demo/splices.json --out=work/demo  # Deterministic splice audit
 .venv-vision/bin/python scripts/analyze-cuts.py work/demo/clean.mp4 work/demo/splices.json work/demo/face_audit.json
 npx hyperframes check work/demo/hyperframes --json                  # Safe-zone & contrast audit
 npx hyperframes render work/demo/hyperframes --quality looks -o out/demo.mp4

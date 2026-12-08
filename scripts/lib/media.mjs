@@ -1,5 +1,5 @@
 import { spawnSync } from "node:child_process";
-import { mkdirSync, readdirSync } from "node:fs";
+import { existsSync, mkdirSync, readdirSync } from "node:fs";
 import path from "node:path";
 import { cleanMatchingFiles, computeTileGrid } from "./cli.mjs";
 
@@ -128,4 +128,38 @@ export function buildContactSheet(
   }
 
   return { sheet, frameCount, cols, rows };
+}
+
+export const SUPPORTED_LUT_EXTENSIONS = new Set([".cube", ".3dl"]);
+
+/**
+ * Validate an optional 3D LUT file path (.cube or .3dl) before invoking FFmpeg.
+ */
+export function validateLutFile(lutPath) {
+  if (!lutPath || typeof lutPath !== "string") {
+    return { ok: false, error: "LUT path must be a non-empty string." };
+  }
+  const resolvedPath = path.resolve(lutPath);
+  const ext = path.extname(resolvedPath).toLowerCase();
+  if (!SUPPORTED_LUT_EXTENSIONS.has(ext)) {
+    return {
+      ok: false,
+      error: `Unsupported LUT format "${ext || "(none)"}" for ${lutPath} (expected .cube or .3dl).`,
+    };
+  }
+  if (!existsSync(resolvedPath)) {
+    return { ok: false, error: `LUT file not found: ${lutPath}` };
+  }
+  return { ok: true, resolvedPath };
+}
+
+/**
+ * Escape a file path for safe embedding inside FFmpeg filtergraph single-quoted options
+ * (e.g. lut3d=file='<escaped>'). Normalizes backslashes to forward slashes for cross-platform safety.
+ */
+export function escapeFfmpegFilterPath(filePath) {
+  return String(filePath)
+    .replace(/\\/g, "/")
+    .replace(/:/g, "\\:")
+    .replace(/'/g, "'\\''");
 }
