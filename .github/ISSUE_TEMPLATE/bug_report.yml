@@ -1,0 +1,76 @@
+name: Bug Report
+description: Report a bug or unexpected error in ReelCraft
+title: "[Bug]: "
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for reporting a bug! Tip: run `npm run report-issue` in your ReelCraft folder to generate a sanitized, zero-PII diagnostic summary you can paste below.
+
+  - type: textarea
+    id: description
+    attributes:
+      label: What happened?
+      description: A clear and concise description of the bug.
+      placeholder: Describe what went wrong...
+    validations:
+      required: true
+
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to Reproduce
+      description: How can we reproduce the issue?
+      placeholder: |
+        1. Run `...`
+        2. Observe error `...`
+    validations:
+      required: true
+
+  - type: textarea
+    id: expected
+    attributes:
+      label: Expected Behavior
+      description: What did you expect to happen instead?
+    validations:
+      required: true
+
+  - type: dropdown
+    id: area
+    attributes:
+      label: Area / Video Mode
+      options:
+        - Setup / Doctor / Update
+        - Guided Onboarding / Brand Kit
+        - Talking-Head Pipeline
+        - Faceless Pipeline
+        - Transcription (Whisper / Groq)
+        - HyperFrames Composition / Render
+        - Cloud (Google Colab / Codespaces)
+        - Other
+    validations:
+      required: true
+
+  - type: dropdown
+    id: agent
+    attributes:
+      label: AI Agent / Environment
+      options:
+        - Claude Code / Claude Cowork
+        - Antigravity
+        - Codex
+        - OpenCode
+        - Manual CLI (no AI agent)
+        - Other
+    validations:
+      required: false
+
+  - type: textarea
+    id: diagnostics
+    attributes:
+      label: Diagnostic Output (`npm run report-issue` or `npm run doctor`)
+      description: Paste the sanitized diagnostic output here. Please do not include API keys or private file paths.
+      render: text
+    validations:
+      required: false

@@ -1,0 +1,8 @@
+blank_issues_enabled: false
+contact_links:
+  - name: ReelCraft Website & Quickstart
+    url: https://reelcraft.dev
+    about: Visit reelcraft.dev for demos, guides, and quickstart instructions.
+  - name: Free Cloud Setup Guide (Colab & Groq)
+    url: https://github.com/dvlprlat/ReelCraft/blob/main/docs/CLOUD_SETUP.md
+    about: Running on a low-RAM machine? Check our 2-minute free cloud setup guide.

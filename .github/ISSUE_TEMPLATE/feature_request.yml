@@ -1,0 +1,48 @@
+name: Feature Request
+description: Suggest a new feature, style preset, or workflow improvement
+title: "[Feature]: "
+labels: ["enhancement"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Have an idea to make ReelCraft better for creators or AI agents? Share it below!
+
+  - type: textarea
+    id: problem
+    attributes:
+      label: Problem or Opportunity
+      description: What creator workflow or pain point does this solve?
+      placeholder: I'm trying to... and currently...
+    validations:
+      required: true
+
+  - type: textarea
+    id: solution
+    attributes:
+      label: Proposed Solution
+      description: Describe how you envision this working.
+    validations:
+      required: true
+
+  - type: dropdown
+    id: mode
+    attributes:
+      label: Affected Workflow
+      options:
+        - Both (Talking-Head & Faceless)
+        - Talking-Head Only
+        - Faceless Only
+        - Onboarding / Brand Kit
+        - Style Presets / HyperFrames
+        - Cloud / Performance
+        - Documentation / DX
+    validations:
+      required: false
+
+  - type: checkboxes
+    id: contribute
+    attributes:
+      label: Contribution
+      options:
+        - label: I would be interested in helping write a spec (`specs/`) or PR for this feature.
