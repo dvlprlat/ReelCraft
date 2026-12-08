@@ -17,7 +17,7 @@
 
 **Pipeline open-source listo para agentes de IA que convierte videos crudos o audios en voz en off en Reels, TikToks y YouTube Shorts profesionales usando lenguaje natural.**
 
-Funciona con **Claude Code, Claude Cowork, Antigravity, Codex y OpenCode**, con un solo motor (**HyperFrames**) que cubre tanto videos **con persona a cámara (*Talking-Head*)** como **sin persona (*Faceless*)**.
+Funciona con **Claude Code, Claude Cowork, Antigravity, Codex y OpenCode**, con un solo motor (**HyperFrames**) que cubre tanto videos **con persona a cámara (*Talking-Head*)** como **sin persona (*Faceless*)** — optimizado para producción rápida en Rec.709 / iPhone o perfiles Log con LUT (`--lut=<archivo.cube>`); si buscas etalonaje cinematográfico avanzado, úsalo tras revelar tu material o como motor de pre-ensamblaje.
 
 ---
 
@@ -35,6 +35,7 @@ No necesitas memorizar comandos. Solo dile a tu agente:
   - `media/`: fotos, capturas de pantalla, logos o clips extra que quieras mostrar.
   - `music.mp3`: música de fondo (se nivela automáticamente por debajo de tu voz).
   - `brand.json`: colores, usuario o tipografía preferida.
+  - `brand/luts/*.cube` *(opcional)*: LUT 3D para convertir material grabado en Apple Log / S-Log3 / C-Log al cortar con `cut-video.mjs --lut=<archivo.cube>`.
 
 ### Paso 2: Pídele al agente lo que quieres en lenguaje natural
 Ejemplos reales:
@@ -45,6 +46,8 @@ Ejemplos reales:
 *(También puedes usar atajos tipo skill: `/reelcraft setup`, `/reelcraft onboard`, `/reelcraft new <proyecto>`, `/reelcraft update`, `/reelcraft process <proyecto>`, `/reelcraft edit "..."`, `/reelcraft review <proyecto>`, `/reelcraft style <url>` y `/reelcraft render <proyecto>`).*
 
 > **Onboarding paso a paso:** Al instalar ReelCraft por primera vez, tu agente te guiará de la mano para configurar tu **Brand Kit reutilizable** en `brand/` (preset de estilo, colores HEX/Pantone, tipografías, manual en PDF, logos/vectores, redes sociales y glosario) y generará una hoja corta personalizada (`GUIA_RAPIDA.md`) para tus siguientes videos.
+
+> **Validación determinista de calidad:** Antes de renderizar, ReelCraft audita automáticamente cortes de audio y sílabas cortadas (`npm run audit-audio`, ideal para agentes CLI sin audio como Claude Code/Codex), zonas seguras de TikTok/Reels/Shorts (`hyperframes check`), volumen a `-14 LUFS` y frames negros (`verify-render.mjs`).
 
 > **Mantén ReelCraft al día:** `npm run doctor` y `npm run check-update` avisan automáticamente cuando hay una nueva versión. Corre `npm run update` (o pídele a tu agente *"actualiza ReelCraft"*) para descargar lo último del repositorio y sincronizar sus dependencias (`npm`, HyperFrames, `yt-dlp` y `.venv-vision`).
 
