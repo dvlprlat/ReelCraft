@@ -53,7 +53,7 @@ Two practical risks arise when adopting ReelCraft in recurring creator productio
 ## 5. Contracts & Architecture
 
 ### Files Created / Modified
-- `[MODIFY]` `package.json` — pin `"hyperframes": "0.9.53"` (exact version).
+- `[MODIFY]` `package.json` — pin `"hyperframes": "0.9.91"` (exact version).
 - `[MODIFY]` `scripts/cut-video.mjs` — support optional `--lut=<file.cube>` flag and safe FFmpeg filter path escaping.
 - `[MODIFY]` `scripts/lib/media.mjs` — export `escapeFfmpegFilterPath(filePath)` and `validateLutFile(filePath)` helpers.
 - `[MODIFY]` `tests/unit.test.mjs` — test exact `hyperframes` SemVer pin + `escapeFfmpegFilterPath` / `validateLutFile`.

@@ -13,7 +13,7 @@ Browse the interactive, searchable version at [reelcraft.dev/changelog](https://
 - **100% GitHub Community Health**: added `CONTRIBUTING.md`, `CODE_OF_CONDUCT.md`, `SECURITY.md`, YAML Issue Forms, and PR template.
 
 ### Changed
-- Pinned `hyperframes` to exact version `0.9.53` in `package.json` to prevent unintended pre-1.0 CLI drift.
+- Pinned `hyperframes` to exact version `0.9.91` in `package.json` (matching `package-lock.json`) to prevent unintended pre-1.0 CLI drift.
 - Updated `AGENTS.md` Phase 2 with capability-aware Ear-Listening Gate rules (audio-capable vs. text-only CLI agents).
 
 ---

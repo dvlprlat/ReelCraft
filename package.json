@@ -26,6 +26,6 @@
     "verify-render": "node scripts/verify-render.mjs"
   },
   "dependencies": {
-    "hyperframes": "0.9.53"
+    "hyperframes": "0.9.91"
   }
 }
