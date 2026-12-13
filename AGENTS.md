@@ -68,7 +68,28 @@ Track progress in `work/<slug>/status.md` after every phase so any agent can res
 
 ---
 
-## 3. One-Pass Production Pipeline
+## 3. Subagent & Model-Tier Orchestration (Anti-Token-Drain)
+
+To avoid burning expensive tokens on noisy CLI logs, raw Whisper JSON, or routine QA, **delegate pipeline tasks to right-sized subagents** defined in `docs/SUBAGENT_SPEC.md` and `.agents/subagents.json` (native Claude Code profiles live in `.claude/agents/*.md`):
+
+| Phase / Task | Subagent | Default Tier | Eco Profile | Artifacts Written |
+| --- | --- | --- | --- | --- |
+| Phases 0, 2–5 CLI (`doctor`, `transcribe`, `cut`, `lint`, `check`, `render`, `verify`) | `ops-runner` | `T1-lite` (`flash_lite` / `haiku`) | `T1-lite` | `raw/*`, `clean.mp4`, `out/<slug>.mp4`, `audit/*` |
+| Phase 1 Reference & head-clearance vision | `style-analyst` | `T2-balanced` (`flash` / `sonnet`) | `T2-balanced` | `work/<slug>/style-brief.md` |
+| Phase 2 Forensic cut & **Mandatory Ear Gate** | `audio-forensics` | `T2-balanced` *(Audio-capable)* | `T2-balanced` | `segments.json`, `transcript-clean.md` |
+| Phase 3 YuNet eye-line & multicam *(Talking-Head only)* | `vision-splice-auditor` | `T1-lite` | `T1-lite` | `work/<slug>/camera-plan.json` |
+| Phase 4a Grammatical captions & accent tags | `caption-linguist` | `T1-lite` | `T1-lite` | `work/<slug>/captions.json` |
+| Phase 4b HyperFrames HTML/CSS/GSAP/SVG composition | `hyperframes-composer` | `T3-pro` (`pro` / `opus`) | `T2-balanced` *(escalates to `T3-pro` if QA fails)* | `work/<slug>/hyperframes/*` |
+| Phases 4c & 5 Visual snapshot & render QA | `qa-reviewer` | `T2-balanced` *(Vision + Audio)* | `T2-balanced` | `work/<slug>/qa-report.md` |
+
+**Non-negotiable delegation rules:**
+- **Artifact-First Handoffs:** Subagents write full outputs to `work/<slug>/` and return only a compact summary (`status`, `artifacts`, `summary`, `blockers`). Never dump raw Whisper JSON or FFmpeg logs into the orchestrator's context.
+- **Micro-Edit Fast Path:** Simple `/reelcraft edit` tweaks (font size, color, SFX swap, typo) route to `T1-lite` + `qa-reviewer` (`T2-balanced`) without invoking `T3-pro`.
+- **Start Small, Escalate Once:** Escalate +1 tier only after a concrete failure trigger (e.g., 2 failed `hyperframes check` retries) and log the reason in `work/<slug>/status.md`.
+
+---
+
+## 4. One-Pass Production Pipeline
 
 ### Phase 0 — Environment & Update Check
 Run `npm run doctor` (which also performs a fast, cached `check-update` against `origin`).

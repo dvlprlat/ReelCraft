@@ -5,7 +5,7 @@ description: Produce vertical short-form videos (talking-head or faceless) for T
 
 # ReelCraft Skill
 
-Read `AGENTS.md` at the repository root for the full contract, folder structure, and quality gates.
+Read `AGENTS.md` at the repository root for the full contract, folder structure, and quality gates, and follow `docs/SUBAGENT_SPEC.md` + `.agents/subagents.json` to delegate each phase to its designated subagent and model tier (`T1-lite`, `T2-balanced`, `T3-pro`; supports `standard` and `eco` profiles).
 
 ## Command Router (`/reelcraft <subcommand> [args]`)
 

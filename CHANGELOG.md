@@ -3,6 +3,20 @@
 All notable changes to **ReelCraft** are documented in this file.
 Browse the interactive, searchable version at [reelcraft.dev/changelog](https://reelcraft.dev/changelog) (also available as JSON at [`/changelog.json`](https://reelcraft.dev/changelog.json) and Markdown at [`/changelog.md`](https://reelcraft.dev/changelog.md)).
 
+## [v1.5.0] — 2026-12-12 — Subagent & Model-Tier Orchestration Spec (Spec 006)
+
+### Added
+- **Universal Subagent & Model-Tier Orchestration Spec (`docs/SUBAGENT_SPEC.md`, `.agents/subagents.json`, Spec 006)**: defines 7 specialized ad-hoc subagent roles (`ops-runner`, `style-analyst`, `audio-forensics`, `vision-splice-auditor`, `caption-linguist`, `hyperframes-composer`, `qa-reviewer`) across Phases 0–5 using portable abstract capability tiers (`T1-lite`, `T2-balanced`, `T3-pro`) mapped to floating aliases across Antigravity, Claude Code / Cowork, OpenCode, and Codex.
+- **Configurable `standard` & `eco` Token-Saving Profiles**: reserves `T3-pro` exclusively for creative HyperFrames composition in `standard` mode, or starts Phase 4b at `T2-balanced` in `eco` mode with automatic escalation to `T3-pro` only if `qa-reviewer` fails.
+- **Anti-Token-Drain Guardrails**: enforces artifact-first zero-dump handoffs in `work/<slug>/`, controlled escalation (start small, escalate once), conditional mode-aware spawning, safe parallelism, and a `T1-lite` micro-edit fast path for `/reelcraft edit`.
+- **Native Claude Code Subagent Profiles (`.claude/agents/*.md`)**: added ready-to-use definitions for all 7 roles using floating aliases (`haiku`, `sonnet`, `opus`).
+- **Automated Spec Integrity Tests (`tests/unit.test.mjs`)**: validates `.agents/subagents.json` schema, phase `0–5` coverage, multi-harness tier mappings, `docs/SUBAGENT_SPEC.md` references, and `.claude/agents/*.md` synchronization.
+
+### Changed
+- Updated `AGENTS.md`, `.agents/skills/reelcraft/SKILL.md`, and `specs/README.md` to integrate subagent delegation and model-tier routing rules.
+
+---
+
 ## [v1.4.0] — 2026-12-08 — Deterministic Audio Splice Gate, HyperFrames Pinning & 3D LUT Support (Specs 004 & 005)
 
 ### Added

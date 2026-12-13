@@ -1,0 +1,197 @@
+{
+  "schemaVersion": "1.0.0",
+  "spec": "docs/SUBAGENT_SPEC.md",
+  "defaultProfile": "standard",
+  "profiles": {
+    "standard": {
+      "description": "Balanced cost and studio visual quality: T1-lite for deterministic CLI/JSON ops, T2-balanced for multimodal analysis/QA, T3-pro reserved for initial HyperFrames creative composition.",
+      "overrides": {}
+    },
+    "eco": {
+      "description": "Maximum token savings: starts HyperFrames composition at T2-balanced and escalates to T3-pro only if qa-reviewer reports layout/visual failures or structural complexity requires it.",
+      "overrides": {
+        "hyperframes-composer": "T2-balanced"
+      }
+    }
+  },
+  "tiers": {
+    "T1-lite": {
+      "label": "Lite / Fast",
+      "description": "Smallest fast model for deterministic CLI execution, log/exit-code parsing, JSON math, and targeted micro-edits.",
+      "capabilities": ["text", "shell", "json"],
+      "harnesses": {
+        "antigravity": "flash_lite",
+        "claude_code": "haiku",
+        "opencode": "small_model",
+        "codex": "mini"
+      }
+    },
+    "T2-balanced": {
+      "label": "Balanced Multimodal",
+      "description": "Mid-tier multimodal model for contact-sheet visual analysis, native audio Ear Gate listening, transcript forensics, and independent QA.",
+      "capabilities": ["text", "vision", "audio", "json"],
+      "harnesses": {
+        "antigravity": "flash",
+        "claude_code": "sonnet",
+        "opencode": "default",
+        "codex": "standard"
+      }
+    },
+    "T3-pro": {
+      "label": "High-Reasoning / Creative Coding",
+      "description": "Top-tier model reserved strictly for high-leverage creative HTML/CSS/GSAP/SVG composition and complex structural redesigns.",
+      "capabilities": ["text", "code", "design", "vision"],
+      "harnesses": {
+        "antigravity": "pro",
+        "claude_code": "opus",
+        "opencode": "reasoning",
+        "codex": "high"
+      }
+    }
+  },
+  "agents": [
+    {
+      "id": "ops-runner",
+      "role": "Pipeline CLI & Environment Runner",
+      "phases": [0, 2, 3, 4, 5],
+      "modes": ["talking-head", "faceless"],
+      "defaultTier": "T1-lite",
+      "escalationTier": "T2-balanced",
+      "modalities": ["text"],
+      "tools": ["read", "write", "shell"],
+      "inputs": ["input/<slug>/*", "work/<slug>/segments.json", "work/<slug>/hyperframes/*"],
+      "outputs": [
+        "work/<slug>/raw/*",
+        "work/<slug>/clean.mp4",
+        "work/<slug>/voice.clean.wav",
+        "work/<slug>/splices.json",
+        "work/<slug>/face_audit.json",
+        "work/<slug>/ear_check_part*.mp3",
+        "out/<slug>.mp4",
+        "work/<slug>/audit/*"
+      ],
+      "maxSummaryWords": 120
+    },
+    {
+      "id": "style-analyst",
+      "role": "Visual Style & Safe-Zone Analyst",
+      "phases": [1],
+      "modes": ["talking-head", "faceless"],
+      "conditional": "Spawn when the user provides a reference URL/video or talking-head contact sheet for head-clearance measurement.",
+      "defaultTier": "T2-balanced",
+      "escalationTier": "T3-pro",
+      "modalities": ["text", "vision"],
+      "tools": ["read", "write", "shell", "vision"],
+      "inputs": ["work/<slug>/ref/reference_contact_sheet.jpg", "input/<slug>/brand.json"],
+      "outputs": ["work/<slug>/style-brief.md"],
+      "maxSummaryWords": 180
+    },
+    {
+      "id": "audio-forensics",
+      "role": "Forensic Transcript Cutter & Ear-Gate Auditor",
+      "phases": [2],
+      "modes": ["talking-head", "faceless"],
+      "defaultTier": "T2-balanced",
+      "escalationTier": "T3-pro",
+      "modalities": ["text", "audio"],
+      "tools": ["read", "write", "audio"],
+      "inputs": [
+        "work/<slug>/raw/*.json",
+        "input/<slug>/script.md",
+        "input/<slug>/notes.md",
+        "work/<slug>/ear_check_part*.mp3"
+      ],
+      "outputs": ["work/<slug>/segments.json", "work/<slug>/transcript-clean.md"],
+      "maxSummaryWords": 220
+    },
+    {
+      "id": "vision-splice-auditor",
+      "role": "Talking-Head Eye-Line & Multicam Planner",
+      "phases": [3],
+      "modes": ["talking-head"],
+      "conditional": "Talking-Head mode only. Never spawn for Faceless videos.",
+      "defaultTier": "T1-lite",
+      "escalationTier": "T2-balanced",
+      "modalities": ["text"],
+      "tools": ["read", "write"],
+      "inputs": ["work/<slug>/face_audit.json", "work/<slug>/splices.json"],
+      "outputs": ["work/<slug>/camera-plan.json"],
+      "maxSummaryWords": 150
+    },
+    {
+      "id": "caption-linguist",
+      "role": "Grammatical Caption & Accent Aligner",
+      "phases": [4],
+      "modes": ["talking-head", "faceless"],
+      "defaultTier": "T1-lite",
+      "escalationTier": "T2-balanced",
+      "modalities": ["text"],
+      "tools": ["read", "write"],
+      "inputs": ["work/<slug>/transcript-clean.md", "work/<slug>/raw/*.json"],
+      "outputs": ["work/<slug>/captions.json"],
+      "maxSummaryWords": 150
+    },
+    {
+      "id": "hyperframes-composer",
+      "role": "HyperFrames Motion Designer & HTML/GSAP Author",
+      "phases": [4],
+      "modes": ["talking-head", "faceless"],
+      "defaultTier": "T3-pro",
+      "escalationTier": "T3-pro",
+      "modalities": ["text", "vision"],
+      "tools": ["read", "write", "shell", "vision"],
+      "inputs": [
+        "work/<slug>/style-brief.md",
+        "work/<slug>/captions.json",
+        "work/<slug>/camera-plan.json",
+        "assets/sfx/manifest.json",
+        "input/<slug>/media/*"
+      ],
+      "outputs": ["work/<slug>/hyperframes/*"],
+      "maxSummaryWords": 200
+    },
+    {
+      "id": "qa-reviewer",
+      "role": "Independent Visual & Post-Render QA Auditor",
+      "phases": [4, 5],
+      "modes": ["talking-head", "faceless"],
+      "defaultTier": "T2-balanced",
+      "escalationTier": "T3-pro",
+      "modalities": ["text", "vision", "audio"],
+      "tools": ["read", "write", "vision", "audio"],
+      "inputs": [
+        "work/<slug>/hyperframes/*",
+        "work/<slug>/audit/audit_contact_sheet.jpg",
+        "work/<slug>/audit/ear_check_part*.mp3"
+      ],
+      "outputs": ["work/<slug>/qa-report.md"],
+      "maxSummaryWords": 200
+    }
+  ],
+  "guardrails": {
+    "handoffPolicy": "artifact-first",
+    "maxRetriesBeforeEscalation": 2,
+    "logEscalationsTo": "work/<slug>/status.md",
+    "microEditFastPath": {
+      "defaultTier": "T1-lite",
+      "qaTier": "T2-balanced",
+      "examples": [
+        "Adjust caption font size, padding, or accent color",
+        "Swap an SFX take or adjust audio volume",
+        "Fix a typo in an overlay card or tweak a timing offset"
+      ]
+    },
+    "parallelGroups": [
+      {
+        "stage": "intake-to-phase2",
+        "agents": ["style-analyst", "ops-runner"],
+        "condition": "When both a reference URL and raw source media are provided."
+      },
+      {
+        "stage": "post-checkpoint-1",
+        "agents": ["vision-splice-auditor", "caption-linguist"],
+        "condition": "Talking-Head mode after Checkpoint 1 approval, prior to hyperframes-composer."
+      }
+    ]
+  }
+}

@@ -429,3 +429,54 @@ test("spec 005 helpers: exact HyperFrames SemVer pin, LUT validation, and FFmpeg
     rmSync(tmp, { recursive: true, force: true });
   }
 });
+
+test("subagent spec integrity: manifest, tiers, phase coverage, docs, and .claude/agents sync", () => {
+  const manifestPath = path.join(ROOT, ".agents/subagents.json");
+  const specPath = path.join(ROOT, "docs/SUBAGENT_SPEC.md");
+  assert.ok(existsSync(manifestPath), ".agents/subagents.json missing");
+  assert.ok(existsSync(specPath), "docs/SUBAGENT_SPEC.md missing");
+
+  const manifest = JSON.parse(readFileSync(manifestPath, "utf8"));
+  const specDoc = readFileSync(specPath, "utf8");
+
+  assert.ok(manifest.profiles?.standard && manifest.profiles?.eco, "Expected standard and eco profiles");
+
+  const tierNames = Object.keys(manifest.tiers);
+  assert.deepEqual(tierNames, ["T1-lite", "T2-balanced", "T3-pro"]);
+  for (const tierName of tierNames) {
+    const h = manifest.tiers[tierName].harnesses;
+    for (const harness of ["antigravity", "claude_code", "opencode", "codex"]) {
+      assert.ok(typeof h?.[harness] === "string" && h[harness].length > 0, `Missing ${harness} mapping for ${tierName}`);
+    }
+  }
+
+  const coveredPhases = new Set();
+  const agentIds = new Set();
+  for (const agent of manifest.agents) {
+    assert.ok(!agentIds.has(agent.id), `Duplicate agent id: ${agent.id}`);
+    agentIds.add(agent.id);
+    assert.ok(manifest.tiers[agent.defaultTier], `Unknown defaultTier ${agent.defaultTier} for ${agent.id}`);
+    assert.ok(manifest.tiers[agent.escalationTier], `Unknown escalationTier ${agent.escalationTier} for ${agent.id}`);
+    assert.ok(specDoc.includes(agent.id), `docs/SUBAGENT_SPEC.md missing agent id: ${agent.id}`);
+    for (const p of agent.phases) coveredPhases.add(p);
+
+    const claudeAgentPath = path.join(ROOT, ".claude/agents", `${agent.id}.md`);
+    assert.ok(existsSync(claudeAgentPath), `Missing Claude Code agent file: ${claudeAgentPath}`);
+    const content = readFileSync(claudeAgentPath, "utf8");
+    const expectedModel = manifest.tiers[agent.defaultTier].harnesses.claude_code;
+    assert.match(content, new RegExp(`^name:\\s*${agent.id}$`, "m"), `Frontmatter name mismatch in ${agent.id}.md`);
+    assert.match(content, new RegExp(`^model:\\s*${expectedModel}$`, "m"), `Frontmatter model mismatch in ${agent.id}.md`);
+  }
+
+  for (const phase of [0, 1, 2, 3, 4, 5]) {
+    assert.ok(coveredPhases.has(phase), `Pipeline phase ${phase} is not covered by any subagent`);
+  }
+
+  for (const [overrideAgent, overrideTier] of Object.entries(manifest.profiles.eco.overrides)) {
+    assert.ok(agentIds.has(overrideAgent), `Eco override references unknown agent: ${overrideAgent}`);
+    assert.ok(manifest.tiers[overrideTier], `Eco override references unknown tier: ${overrideTier}`);
+  }
+
+  const claudeFiles = readdirSync(path.join(ROOT, ".claude/agents")).filter((f) => f.endsWith(".md"));
+  assert.equal(claudeFiles.length, agentIds.size, "Orphan .claude/agents/*.md file detected");
+});
